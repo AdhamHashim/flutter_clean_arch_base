@@ -81,6 +81,8 @@ class AppErrorHandler extends StatelessWidget {
         ServerFailure() =>
           Icons.error_outline_rounded,
         ConflictFailure() => Icons.merge_type_outlined,
+        NeedActiveFailure() => Icons.mark_email_unread_outlined,
+        BlockedFailure() => Icons.no_accounts_outlined,
         CancelledFailure() => Icons.close_rounded,
       };
 }
