@@ -5,13 +5,22 @@ import 'package:share_plus/share_plus.dart';
 import '../../../config/language/languages.dart';
 import '../../../config/res/config_imports.dart';
 import '../../widgets/custom_loading.dart';
+import 'cache_service.dart' show SecureStorage;
 
 class Helpers {
-  /// Returns the FCM token via `awesome_notifications_fcm` (the rest of the
-  /// notification stack is built on top of it, so we route through it too).
+  static const String _fcmTokenCacheKey = 'cached_fcm_token';
+
+  /// Returns the FCM token. Reads the cached value first (written whenever
+  /// awesome_notifications_fcm fires [myFcmTokenHandle]), falling back to a
+  /// live request so cold-start auth flows always have a token.
   static Future<String> getFcmToken() async {
-    final token = await AwesomeNotificationsFcm().requestFirebaseAppToken();
-    return token;
+    final cached = await SecureStorage.read(_fcmTokenCacheKey);
+    if (cached != null && cached.isNotEmpty) return cached;
+    final fresh = await AwesomeNotificationsFcm().requestFirebaseAppToken();
+    if (fresh.isNotEmpty) {
+      await SecureStorage.write(_fcmTokenCacheKey, fresh);
+    }
+    return fresh;
   }
 
   static void changeStatusbarColor({
