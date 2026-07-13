@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 
+import '../../../config/app_config.dart';
 import '../api_endpoints.dart';
 import '../auth/token_storage.dart';
 import '../options/request_extra.dart';
+import '../php/php_envelope.dart';
+import '../php/php_response_keys.dart';
 
 /// Adds the Bearer token to every request and performs a single-flight
 /// 401 → refresh → retry cycle. If the refresh fails the original error is
@@ -59,8 +62,13 @@ class AuthInterceptor extends Interceptor {
     ResponseInterceptorHandler handler,
   ) async {
     // Since DioClient uses validateStatus < 500, a 401 lands here as a
-    // normal response. Treat it the same way we would in onError.
-    if (response.statusCode != 401) return handler.next(response);
+    // normal response. In PHP-response mode the backend instead signals an
+    // expired/invalid token with HTTP 200 + {"key":"unauthenticated"}, so treat
+    // that as the same auth challenge. Off by default -> only a 401 qualifies,
+    // exactly as before.
+    final isAuthChallenge =
+        response.statusCode == 401 || _isPhpUnauthenticated(response);
+    if (!isAuthChallenge) return handler.next(response);
 
     final req = response.requestOptions;
     if (!_shouldAttemptRefresh(req)) return handler.next(response);
@@ -112,6 +120,15 @@ class AuthInterceptor extends Interceptor {
     return refresh != null && refresh.isNotEmpty;
   }
 
+  /// PHP-mode only: a 200 body whose logical key is `unauthenticated` is the
+  /// custom backend's equivalent of an HTTP 401. Returns false cheaply when the
+  /// mode is off, keeping the 401-only path byte-identical by default.
+  bool _isPhpUnauthenticated(Response response) {
+    if (!AppConfig.phpResponseMode) return false;
+    return PhpEnvelope.tryFrom(response.data)?.key ==
+        PhpResponseKeys.unauthenticated;
+  }
+
   /// Single-flight refresh: the first caller performs the actual refresh,
   /// every concurrent caller awaits the same [Completer].
   Future<bool> _refresh() {
@@ -146,8 +163,16 @@ class AuthInterceptor extends Interceptor {
     );
     if (res.statusCode != 200 || res.data is! Map) return false;
     final data = res.data as Map;
-    final access = data['access_token'] ?? data['token'];
-    final refresh = data['refresh_token'];
+    // In PHP-response mode the refresh endpoint wraps the tokens in the standard
+    // envelope ({"key":"success","data":{...}}); unwrap so they are read from
+    // the right place. Off by default -> reads `data` exactly as before.
+    final body = AppConfig.phpResponseMode &&
+            data[PhpResponseKeys.key] == PhpResponseKeys.success &&
+            data[PhpResponseKeys.data] is Map
+        ? data[PhpResponseKeys.data] as Map
+        : data;
+    final access = body['access_token'] ?? body['token'];
+    final refresh = body['refresh_token'];
     if (access is! String || access.isEmpty) return false;
     await _storage.save(
       access: access,

@@ -5,6 +5,8 @@ import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:awesome_notifications_fcm/awesome_notifications_fcm.dart';
 import 'package:flutter/material.dart' hide DismissAction;
 
+import '../../config/language/languages.dart';
+import '../shared/helpers/cache_service.dart' show SecureStorage;
 import 'models/notification_enums.dart' as app_enums;
 import 'models/notification_payload.dart';
 import 'notification_manager.dart';
@@ -12,11 +14,12 @@ import 'notification_router.dart';
 
 class NotificationController {
   static const String _isolatePortName = 'notification_action_port';
+  static const String _fcmTokenCacheKey = 'cached_fcm_token';
 
   // ── 1. Initialize Local ─────────────────────────────────────────
   static Future<void> initializeLocalNotifications({bool debug = false}) async {
     await AwesomeNotifications().initialize(
-      'resource://drawable/ic_launcher',
+      'resource://mipmap/ic_launcher',
       [
         NotificationChannel(
           channelKey: app_enums.NotificationChannel.messaging.name,
@@ -39,6 +42,16 @@ class NotificationController {
           channelName: 'System',
           channelDescription: 'System alerts',
           importance: NotificationImportance.High,
+        ),
+        NotificationChannel(
+          channelKey: 'high_importance_channel',
+          channelName: 'High Importance',
+          channelDescription: 'High importance notifications',
+          importance: NotificationImportance.High,
+          defaultColor: Colors.blue,
+          ledColor: Colors.blue,
+          playSound: true,
+          enableVibration: true,
         ),
       ],
       debug: debug,
@@ -73,8 +86,14 @@ class NotificationController {
       final data = silentData.data;
       if (data == null || data.isEmpty) return;
 
+      _logNotification('📥 FCM DATA RECEIVED', {
+        'startedByForeground': silentData.createdLifeCycle?.name,
+        'data': data,
+      });
+
       final payload = NotificationPayload.fromMap(
         Map<String, dynamic>.from(data),
+        languageCode: _detectLangCode(),
       );
       final content = _buildContent(payload);
 
@@ -89,8 +108,10 @@ class NotificationController {
 
   @pragma('vm:entry-point')
   static Future<void> myFcmTokenHandle(String token) async {
-    // Never log raw tokens in release — they're sensitive credentials.
-    if (kDebugMode) debugPrint('FCM Token: $token');
+    if (kDebugMode) debugPrint('FCM Token refreshed');
+    // Persist so Helpers.getFcmToken() returns the latest value even if the
+    // token is rotated while the user is already logged in.
+    await SecureStorage.write(_fcmTokenCacheKey, token);
   }
 
   @pragma('vm:entry-point')
@@ -104,9 +125,20 @@ class NotificationController {
     try {
       if (receivedAction.actionType == ActionType.SilentAction ||
           receivedAction.actionType == ActionType.SilentBackgroundAction) {
+        _logNotification('🔇 SILENT ACTION', {
+          'buttonKeyPressed': receivedAction.buttonKeyPressed,
+          'id': receivedAction.id,
+        });
         await _handleSilentAction(receivedAction);
         return;
       }
+
+      _logNotification('👆 ACTION RECEIVED', {
+        'id': receivedAction.id,
+        'title': receivedAction.title,
+        'buttonKeyPressed': receivedAction.buttonKeyPressed,
+        'payload': receivedAction.payload,
+      });
 
       final sendPort = IsolateNameServer.lookupPortByName(_isolatePortName);
       if (sendPort != null) {
@@ -122,36 +154,27 @@ class NotificationController {
 
   @pragma('vm:entry-point')
   static Future<void> onNotificationCreatedMethod(ReceivedNotification n) async {
-    debugPrint('Notification created: ${n.id}');
+    _logNotification('🔔 NOTIFICATION CREATED', {'id': n.id, 'title': n.title});
   }
 
   @pragma('vm:entry-point')
   static Future<void> onNotificationDisplayedMethod(ReceivedNotification n) async {
-    debugPrint('Notification displayed: ${n.id}');
+    _logNotification('✅ NOTIFICATION DISPLAYED', {'id': n.id, 'title': n.title});
   }
 
   @pragma('vm:entry-point')
   static Future<void> onDismissActionReceivedMethod(ReceivedAction action) async {
-    debugPrint('Notification dismissed: ${action.id}');
+    _logNotification('🗑️ NOTIFICATION DISMISSED', {'id': action.id});
   }
 
   // ── Build NotificationContent ───────────────────────────────────
   static NotificationContent _buildContent(NotificationPayload payload) {
-    final layout = switch (payload.type) {
-      app_enums.NotificationType.media => NotificationLayout.BigPicture,
-      app_enums.NotificationType.message => NotificationLayout.BigText,
-      app_enums.NotificationType.call => NotificationLayout.Default,
-      app_enums.NotificationType.alert => NotificationLayout.Default,
-    };
-
     return NotificationContent(
       id: payload.id.hashCode,
       channelKey: payload.channel.name,
       title: payload.title,
       body: payload.body,
-      notificationLayout: layout,
-      bigPicture: payload.imageUrl,
-      largeIcon: payload.imageUrl,
+      notificationLayout: NotificationLayout.Default,
       category: switch (payload.type) {
         app_enums.NotificationType.message => NotificationCategory.Message,
         app_enums.NotificationType.call => NotificationCategory.Call,
@@ -203,5 +226,30 @@ class NotificationController {
 
   static Future<void> _handleSilentAction(ReceivedAction receivedAction) async {
     debugPrint('Silent action received: ${receivedAction.buttonKeyPressed}');
+  }
+
+  // ── Helpers ─────────────────────────────────────────────────────
+  static String _detectLangCode() {
+    try {
+      return Languages.currentLanguage.languageCode;
+    } catch (_) {
+      return PlatformDispatcher.instance.locale.languageCode;
+    }
+  }
+
+  static void _logNotification(String event, Map<String, dynamic> fields) {
+    if (!kDebugMode) return;
+    final buffer = StringBuffer()
+      ..writeln('┌─────────────────────────────────────────')
+      ..writeln('│ [Notifications] $event')
+      ..writeln('├─────────────────────────────────────────');
+    for (final entry in fields.entries) {
+      final value = entry.value;
+      if (value == null) continue;
+      if (value is Map && value.isEmpty) continue;
+      buffer.writeln('│  ${entry.key}: $value');
+    }
+    buffer.write('└─────────────────────────────────────────');
+    debugPrint(buffer.toString());
   }
 }

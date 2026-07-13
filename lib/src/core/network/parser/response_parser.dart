@@ -4,8 +4,11 @@ import 'dart:io';
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 
+import '../../../config/app_config.dart';
 import '../error/failures.dart';
 import '../exceptions/app_exception.dart';
+import '../php/php_envelope.dart';
+import '../php/php_response_keys.dart';
 import 'status_code_handler.dart';
 
 /// Turns a raw Dio response (or DioException) into an
@@ -26,6 +29,17 @@ class ResponseParser {
         technical:
             'HTML response on $status from ${response.requestOptions.uri}',
       ));
+    }
+
+    // Custom PHP backend mode (opt-in, off by default). The backend signals the
+    // outcome via a `key` in the body regardless of HTTP status, so when the
+    // body is a recognizable envelope we map it here and return early. Any other
+    // body (HTML, redirect, legacy/partial JSON) leaves `env == null` and falls
+    // through to the unchanged status-code path below. When the flag is off this
+    // whole block is a compile-time-false branch and is tree-shaken away.
+    if (AppConfig.phpResponseMode) {
+      final env = PhpEnvelope.tryFrom(data);
+      if (env != null) return phpOutcome<T>(env, fromJson);
     }
 
     if (status >= 200 && status < 300) {
@@ -54,6 +68,65 @@ class ResponseParser {
       StatusCodeHandler.handle(statusCode: status, responseData: data)
           .toFailure(),
     );
+  }
+
+  /// Maps a recognized custom-PHP [PhpEnvelope] to an `Either<Failure, T>`.
+  ///
+  /// Pure and flag-free (the caller decides whether PHP mode is on), so it is
+  /// directly unit-testable. On `success` the WHOLE envelope is handed to
+  /// [fromJson] — identical to the normal 2xx contract — so existing parsers
+  /// that read `json['data']` (and extras like `count_notifications`) keep
+  /// working unchanged. The failure keys never reach [fromJson].
+  static Either<Failure, T> phpOutcome<T>(
+    PhpEnvelope env,
+    T Function(dynamic json) fromJson,
+  ) {
+    switch (env.key) {
+      case PhpResponseKeys.success:
+        try {
+          return Right(fromJson(env.raw));
+        } catch (e, st) {
+          return Left(ParseFailure(technical: 'php parse: $e\n$st'));
+        }
+      case PhpResponseKeys.fail:
+        // Logical/business failure (invalid coupon, insufficient balance, ...).
+        // `msg` is the server's already-localized text; ValidationFailure is
+        // non-retryable and surfaces customMessage, which fits a business fail.
+        return Left(ValidationFailure(customMessage: env.msg));
+      case PhpResponseKeys.needActive:
+        return Left(NeedActiveFailure(
+          customMessage: env.msg,
+          activationData: env.data,
+        ));
+      case PhpResponseKeys.blocked:
+        return Left(BlockedFailure(customMessage: env.msg));
+      case PhpResponseKeys.unauthenticated:
+        // The interceptor already attempted refresh/retry; by the time the body
+        // reaches here the session is genuinely invalid. msg is kept as
+        // technical only — userMessage stays the localized session-expired text.
+        return Left(UnauthorizedFailure(technical: env.msg));
+      case PhpResponseKeys.unauthorized:
+        return Left(PermissionFailure(customMessage: env.msg));
+      case PhpResponseKeys.exception:
+        // `msg` is developer-facing here, so it is intentionally NOT surfaced;
+        // {line, file} go into `technical` only (never shown to the user).
+        return Left(ServerFailure(technical: _phpExceptionTech(env.data)));
+      default:
+        // tryFrom only accepts known keys, so this is unreachable — kept as a
+        // defensive fallback if the known set ever grows without a case here.
+        return Left(UnknownFailure(technical: 'unhandled php key: ${env.key}'));
+    }
+  }
+
+  /// Captures the developer-only `{line, file}` from an `exception` envelope's
+  /// data into a technical string (never surfaced to the user).
+  static String? _phpExceptionTech(dynamic data) {
+    if (data is Map) {
+      final line = data['line'];
+      final file = data['file'];
+      if (line != null || file != null) return 'line=$line, file=$file';
+    }
+    return null;
   }
 
   /// Maps a low-level [DioException] (timeout, no internet, cert error,

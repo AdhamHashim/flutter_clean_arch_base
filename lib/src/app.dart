@@ -9,10 +9,27 @@ import 'core/navigation/navigator.dart';
 import 'core/navigation/route_generator.dart';
 import 'core/network/cubits/connectivity_cubit.dart';
 import 'core/network/cubits/offline_queue_cubit.dart';
+import 'core/notifications/notification_manager.dart';
 import 'core/shared/cubits/user_cubit/user_cubit.dart';
 
-class App extends StatelessWidget {
+class App extends StatefulWidget {
   const App({super.key});
+
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  @override
+  void initState() {
+    super.initState();
+    // Request permissions and FCM token after the first frame so the
+    // permission dialog appears on top of a fully-rendered screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationManager.instance.requestPermissions();
+      NotificationManager.instance.requestToken();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

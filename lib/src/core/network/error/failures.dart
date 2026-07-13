@@ -218,6 +218,53 @@ final class UnknownFailure extends Failure {
   String get userMessage => LocaleKeys.failureUnknown;
 }
 
+// ── PHP envelope (custom backend, opt-in) ───────────────────────────
+//
+// Only produced when `AppConfig.phpResponseMode` is enabled. The custom PHP
+// backend signals these states via the `key` field; the rest of the app folds
+// on them like any other Failure (e.g. route to the OTP screen on
+// NeedActiveFailure, to login on BlockedFailure).
+
+/// `key: "needActive"` — the account exists but is not activated yet.
+/// [activationData] carries the envelope's `data` (e.g. where/how to send the
+/// activation code) so the UI can route to the OTP/activation screen.
+final class NeedActiveFailure extends Failure {
+  /// Server-supplied (already-localized) message; overrides the default key.
+  final String? customMessage;
+
+  /// The `data` payload from the envelope, passed through untouched.
+  final dynamic activationData;
+
+  const NeedActiveFailure({
+    this.customMessage,
+    this.activationData,
+    super.technical,
+  }) : super(statusCode: 200);
+
+  @override
+  String get userMessage => customMessage ?? LocaleKeys.failureNeedActive;
+
+  @override
+  List<Object?> get props => [...super.props, customMessage, activationData];
+}
+
+/// `key: "blocked"` — the user is blocked and the server already invalidated
+/// the session. The UI should fold on this to clear local state and route to
+/// login.
+final class BlockedFailure extends Failure {
+  /// Server-supplied (already-localized) message; overrides the default key.
+  final String? customMessage;
+
+  const BlockedFailure({this.customMessage, super.technical})
+      : super(statusCode: 200);
+
+  @override
+  String get userMessage => customMessage ?? LocaleKeys.blocked;
+
+  @override
+  List<Object?> get props => [...super.props, customMessage];
+}
+
 // ════════════════════════════════════════════════════════════════════
 // AppException → Failure mapping
 // ════════════════════════════════════════════════════════════════════
