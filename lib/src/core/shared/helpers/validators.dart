@@ -1,7 +1,16 @@
- import '../../../config/language/locale_keys.g.dart';
- import '../extensions/string_extension.dart';
+import '../../../config/language/locale_keys.g.dart';
+import '../extensions/string_extension.dart';
 
+/// Every form field validator (email, phone, IBAN, VAT, price...).
 class Validators {
+  // Anchored on both ends, so trailing garbage is rejected, and each domain
+  // label may contain hyphens (user@my-company.com) but not start or end with
+  // one. A TLD of at least two letters is required.
+  static final RegExp _emailPattern = RegExp(
+    r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@"
+    r'(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$',
+  );
+
   static String? validateEmpty(String? value, {String? fieldTitle}) {
     if (value == null || value.isEmpty) {
       return fieldTitle == null
@@ -14,6 +23,17 @@ class Validators {
     return null;
   }
 
+  /// A person's name: required, at least two characters.
+  static String? validateName(String? value, {String? fieldTitle}) {
+    final name = value?.trim() ?? '';
+    if (name.isEmpty) return validateEmpty(null, fieldTitle: fieldTitle);
+    if (RegExp(r'[<>]').hasMatch(name)) {
+      return LocaleKeys.scripInjectionValidate;
+    }
+    if (name.runes.length < 2) return LocaleKeys.nameValidation;
+    return null;
+  }
+
   static String? validateEmail(String? value, {String? fieldTitle}) {
     if (value?.trim().isEmpty ?? true) {
       return fieldTitle == null
@@ -21,10 +41,7 @@ class Validators {
           : '${LocaleKeys.filedValidation} $fieldTitle';
     } else if (RegExp(r'[<>]').hasMatch(value!)) {
       return LocaleKeys.scripInjectionValidate;
-    } else if (!RegExp(
-      r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.["
-      r'a-zA-Z]+',
-    ).hasMatch(value)) {
+    } else if (!_emailPattern.hasMatch(value.trim())) {
       return LocaleKeys.mailValidation;
     }
     return null;
@@ -39,11 +56,10 @@ class Validators {
       r"^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[@#$%^&*()_+=\[\]{};:,.<>?/\\|`~!-]).{8,16}$",
     ).hasMatch(value!)) {
       return LocaleKeys.passSymbols;
-    } else if (value.length > 16) {
-      return LocaleKeys.passValidation;
-    } else if (RegExp(r'[<>]').hasMatch(value)) {
-      return LocaleKeys.scripInjectionValidate;
     }
+    // No separate length or '<'/'>' checks: the pattern above already bounds
+    // the length (8-16) and accepts '<' and '>' as symbols. Rejecting them
+    // afterwards made the pattern and the validator disagree.
     return null;
   }
 
@@ -86,7 +102,7 @@ class Validators {
       return LocaleKeys.scripInjectionValidate;
     }
     // Strip spaces and dashes before validating
-    final cleaned = value.replaceAll(RegExp(r'[\s\-]'), '');
+    final cleaned = value.toEnglishNumbers().replaceAll(RegExp(r'[\s\-]'), '');
     // Accept: 05XXXXXXXX, 5XXXXXXXX, 9665XXXXXXXX, +9665XXXXXXXX
     if (!RegExp(r'^(\+?966|0)?5\d{8}$').hasMatch(cleaned)) {
       return LocaleKeys.phoneValidation;
@@ -134,7 +150,9 @@ class Validators {
     return null;
   }
 
-  /// Saudi VAT number: 15 digits.
+  /// Generic VAT/tax identifier represented by exactly 15 digits.
+  ///
+  /// Use [validateSaudiVat] when the Saudi `3...3` structure is required.
   static String? validateVat(String? value, {String? fieldTitle}) {
     if (value == null || value.trim().isEmpty) {
       return fieldTitle == null
@@ -142,6 +160,24 @@ class Validators {
           : '${LocaleKeys.filedValidation} $fieldTitle';
     }
     if (!RegExp(r'^\d{15}$').hasMatch(value.trim())) {
+      return LocaleKeys.validatorInvalidVat;
+    }
+    return null;
+  }
+
+  /// Saudi VAT number: 15 digits, beginning and ending with `3`.
+  ///
+  /// Arabic-Indic digits and surrounding whitespace are normalized before
+  /// validation. Backend-specific tax rules still belong to the consuming
+  /// application.
+  static String? validateSaudiVat(String? value, {String? fieldTitle}) {
+    if (value == null || value.trim().isEmpty) {
+      return fieldTitle == null
+          ? LocaleKeys.fillField
+          : '${LocaleKeys.filedValidation} $fieldTitle';
+    }
+    final clean = value.toEnglishNumbers().trim();
+    if (!RegExp(r'^3\d{13}3$').hasMatch(clean)) {
       return LocaleKeys.validatorInvalidVat;
     }
     return null;
@@ -159,7 +195,11 @@ class Validators {
           ? LocaleKeys.fillField
           : '${LocaleKeys.filedValidation} $fieldTitle';
     }
-    final clean = value.replaceAll(',', '').toEnglishNumbers();
+    final clean = value
+        .replaceAll(',', '')
+        .replaceAll('٬', '')
+        .replaceAll('٫', '.')
+        .toEnglishNumbers();
     final n = double.tryParse(clean);
     if (n == null || n <= 0) return LocaleKeys.validatorInvalidPrice;
     if (maxValue != null && n > maxValue) {
@@ -176,7 +216,10 @@ class Validators {
           : '${LocaleKeys.filedValidation} $fieldTitle';
     }
     final uri = Uri.tryParse(value.trim());
-    if (uri == null || !uri.hasScheme || !uri.isAbsolute) {
+    if (uri == null ||
+        !uri.isAbsolute ||
+        !const {'http', 'https'}.contains(uri.scheme.toLowerCase()) ||
+        uri.host.isEmpty) {
       return LocaleKeys.validatorInvalidUrl;
     }
     return null;

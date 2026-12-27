@@ -1,5 +1,7 @@
 enum NamedRoutes {
-  splash('/');
+  root('/'),
+  login('/login'),
+  activation('/activation');
 
   final String routeName;
 

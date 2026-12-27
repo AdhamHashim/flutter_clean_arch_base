@@ -1,4 +1,8 @@
+import '../../../config/app_config.dart';
+import '../php/php_envelope.dart';
+
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -8,7 +12,12 @@ import 'package:uuid/uuid.dart';
 
 import '../dio_client.dart';
 import '../network_info.dart';
+import '../../shared/helpers/cache_service.dart';
+import 'offline_queue_legacy_migration.dart';
+import 'offline_queue_policy.dart';
+import 'offline_queue_sanitizer.dart';
 import 'queued_operation.dart';
+import 'offline_queue_cipher.dart';
 
 enum SyncStatus { idle, syncing }
 
@@ -19,30 +28,13 @@ class OfflineQueueManager {
   static final OfflineQueueManager _instance = OfflineQueueManager._();
   factory OfflineQueueManager() => _instance;
 
-  static const String _boxName = 'offline_queue';
-  static const int _maxRetries = 5;
+  static const String _boxName = 'offline_queue_gcm_v2';
+  static const String _legacyBoxName = 'offline_queue';
+  static const String _encryptionKeyName = 'offline_queue_aes_key';
 
-  /// Body/header keys that must never be written to disk in a queued op.
-  /// Auth headers are re-attached by the AuthInterceptor at replay time, so
-  /// dropping them here is safe and keeps secrets out of the Hive box.
-  static const Set<String> _sensitiveKeys = {
-    'password',
-    'password_confirmation',
-    'current_password',
-    'new_password',
-    'token',
-    'access_token',
-    'refresh_token',
-    'authorization',
-    'api_key',
-    'secret',
-    'otp',
-    'pin',
-    'cvv',
-    'card_number',
-  };
-
-  late final Box<QueuedOperation> _box;
+  late final Box<String> _box;
+  late final OfflineQueueCipher _cipher;
+  bool _initialized = false;
   final _uuid = const Uuid();
   final NetworkInfo _network = NetworkInfo();
   final Dio _dio = DioClient().dio;
@@ -64,16 +56,56 @@ class OfflineQueueManager {
 
   bool _processing = false;
   StreamSubscription<bool>? _netSub;
+  String? _activeOwnerScope;
+  int _syncGeneration = 0;
+  CancelToken? _syncCancelToken;
+
+  /// A clear requested (typically at logout) before or while [init] is opening
+  /// the store. It is applied the moment the store is available — after legacy
+  /// migration but before any record is published or replayed — so a session
+  /// boundary can never silently leave another owner's records on disk.
+  bool _pendingClearRequested = false;
+
+  /// Called when an authenticated queue record is corrupted or truncated.
+  /// The record is removed and never replayed.
+  void Function(Object error)? onQueueCorruption;
 
   Stream<int> get pendingStream => _pendingController.stream;
   Stream<SyncStatus> get statusStream => _statusController.stream;
-  int get pendingCount => _box.length;
 
-  Future<void> init() async {
+  /// Safe to read while optional persistence is still starting. The stream
+  /// publishes the real value immediately after [init] completes.
+  int get pendingCount => _initialized ? _box.length : 0;
+
+  Future<void> init({
+    List<int>? encryptionKey,
+    String? legacyOwnerScope,
+  }) async {
+    if (_initialized) return;
     if (!Hive.isAdapterRegistered(10)) {
       Hive.registerAdapter(QueuedOperationAdapter());
     }
-    _box = await Hive.openBox<QueuedOperation>(_boxName);
+    final key = encryptionKey ?? await _loadOrCreateEncryptionKey();
+    if (key.length != 32) {
+      throw StateError('Offline queue encryption key must contain 32 bytes.');
+    }
+    _cipher = OfflineQueueCipher(key);
+    _box = await Hive.openBox<String>(_boxName);
+    await OfflineQueueLegacyMigration.migrate(
+      legacyBoxName: _legacyBoxName,
+      key: key,
+      legacyOwnerScope: legacyOwnerScope,
+      write: _writeOperation,
+    );
+    _initialized = true;
+
+    // A logout/session boundary that raced ahead of initialization queued a
+    // clear intent. Apply it now — before the pending count is published or any
+    // replay can start — so stale owner records are never resurrected.
+    if (_pendingClearRequested) {
+      _pendingClearRequested = false;
+      await _box.clear();
+    }
     _pendingController.add(_box.length);
 
     _netSub = _network.onStatusChange.listen((online) {
@@ -86,24 +118,80 @@ class OfflineQueueManager {
     }
   }
 
+  /// The scope currently allowed to replay queued writes (null = none).
+  @visibleForTesting
+  String? get activeOwnerScope => _activeOwnerScope;
+
+  void activateOwnerScope(String? ownerScope) {
+    final normalized = ownerScope?.trim();
+    final nextOwner = normalized == null || normalized.isEmpty
+        ? null
+        : normalized;
+    if (nextOwner != _activeOwnerScope) {
+      _invalidateSync('offline_queue_owner_changed');
+      _activeOwnerScope = nextOwner;
+    }
+    if (_activeOwnerScope != null && _initialized && _network.isOnline) {
+      unawaited(_processQueue());
+    }
+  }
+
+  Future<List<int>> _loadOrCreateEncryptionKey() async {
+    final encoded = await SecureStorage.read(_encryptionKeyName);
+    if (encoded != null) {
+      final key = base64Url.decode(encoded);
+      if (key.length != 32) {
+        throw StateError('Stored offline queue encryption key is invalid.');
+      }
+      return key;
+    }
+
+    final key = Hive.generateSecureKey();
+    await SecureStorage.write(_encryptionKeyName, base64UrlEncode(key));
+    return key;
+  }
+
+  /// Drops queued writes at a session boundary so they can never be replayed
+  /// with another user's credentials.
+  Future<void> clearPending() async {
+    _invalidateSync('offline_queue_cleared');
+    if (!_initialized) {
+      // The store is not open yet. Record the intent so [init] wipes any
+      // persisted records the instant it opens the box, instead of silently
+      // dropping the clear and later replaying another owner's writes.
+      _pendingClearRequested = true;
+      return;
+    }
+    await _box.clear();
+    _pendingController.add(0);
+  }
+
   Future<QueuedOperation> enqueue({
     required String endpoint,
     required String method,
     Map<String, dynamic>? body,
     Map<String, dynamic>? headers,
     String? localId,
+    required String ownerScope,
   }) async {
+    if (!_initialized) {
+      throw StateError('Offline queue is unavailable before initialization.');
+    }
+    if (ownerScope.trim().isEmpty) {
+      throw ArgumentError.value(ownerScope, 'ownerScope', 'must not be empty');
+    }
     final op = QueuedOperation(
       id: _uuid.v4(),
       endpoint: endpoint,
       method: method.toUpperCase(),
-      body: _stripSensitive(body),
-      headers: _stripSensitive(headers),
+      body: OfflineQueueSanitizer.strip(body),
+      headers: OfflineQueueSanitizer.strip(headers),
       createdAt: DateTime.now(),
       retryCount: 0,
       localId: localId,
+      ownerScope: ownerScope,
     );
-    await _box.put(op.id, op);
+    await _writeOperation(op);
     _pendingController.add(_box.length);
 
     // Try immediately if online.
@@ -111,109 +199,194 @@ class OfflineQueueManager {
     return op;
   }
 
-  /// Recursively removes [_sensitiveKeys] (case-insensitively) from a map
-  /// before it is persisted to the Hive box.
-  Map<String, dynamic>? _stripSensitive(Map<String, dynamic>? input) {
-    if (input == null) return null;
-    final out = <String, dynamic>{};
-    input.forEach((key, value) {
-      if (_sensitiveKeys.contains(key.toLowerCase())) return;
-      if (value is Map<String, dynamic>) {
-        out[key] = _stripSensitive(value);
-      } else {
-        out[key] = value;
-      }
-    });
-    return out;
-  }
-
   Future<void> _processQueue() async {
-    if (_processing || _box.isEmpty) return;
+    final activeOwnerScope = _activeOwnerScope;
+    if (_processing || _box.isEmpty || activeOwnerScope == null) return;
 
-    // connectivity_plus can report "online" behind a captive portal / dead
-    // router. Probe real reachability before burning retries on requests
-    // that are guaranteed to fail.
-    if (!await _network.isReallyOnline()) return;
-
+    // Reserve the worker before the reachability await. Otherwise two enqueue
+    // calls can both pass the guard and replay the same non-idempotent write.
     _processing = true;
-    _statusController.add(SyncStatus.syncing);
+    final generation = _syncGeneration;
+    var announcedSync = false;
 
     try {
+      // connectivity_plus can report "online" behind a captive portal / dead
+      // router. Probe real reachability before burning retries.
+      if (!await _network.isReallyOnline() ||
+          !_isSyncCurrent(activeOwnerScope, generation)) {
+        return;
+      }
+
+      final cancelToken = CancelToken();
+      _syncCancelToken = cancelToken;
+      announcedSync = true;
+      _statusController.add(SyncStatus.syncing);
+
       // FIFO order by createdAt.
-      final ops = _box.values.toList()
+      final ops = await _readOperations(activeOwnerScope)
         ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
       for (final op in ops) {
-        if (!_network.isOnline) break;
-        await _runOne(op);
+        if (!_network.isOnline ||
+            !_isSyncCurrent(activeOwnerScope, generation)) {
+          break;
+        }
+        await _runOne(op, activeOwnerScope, generation, cancelToken);
       }
     } finally {
+      if (_syncCancelToken?.isCancelled == true ||
+          _syncGeneration == generation) {
+        _syncCancelToken = null;
+      }
       _processing = false;
-      _statusController.add(SyncStatus.idle);
+      if (announcedSync) _statusController.add(SyncStatus.idle);
       _pendingController.add(_box.length);
+
+      // Owner/lifecycle invalidation may have happened while this worker was
+      // unwinding. Give the current owner a fresh worker after the old one has
+      // fully released the single-flight guard.
+      if (_syncGeneration != generation &&
+          _activeOwnerScope != null &&
+          _box.isNotEmpty &&
+          _network.isOnline) {
+        unawaited(_processQueue());
+      }
     }
   }
 
-  Future<void> _runOne(QueuedOperation op) async {
+  Future<void> _runOne(
+    QueuedOperation op,
+    String ownerScope,
+    int generation,
+    CancelToken cancelToken,
+  ) async {
     // Stable idempotency key for THIS op, reused across every retry, so a reply
     // lost after the server already committed cannot create a duplicate
     // (double charge / double sign-up). op.id is a v4 UUID set at enqueue time;
     // a server that honours Idempotency-Key collapses the retried write.
-    final headers = <String, dynamic>{
-      ...?op.headers,
-      'Idempotency-Key': op.id,
-    };
+    final headers = <String, dynamic>{...?op.headers, 'Idempotency-Key': op.id};
     try {
       final res = await _dio.request<dynamic>(
         op.endpoint,
         data: op.body,
-        options: Options(
-          method: op.method,
-          headers: headers,
-        ),
+        cancelToken: cancelToken,
+        options: Options(method: op.method, headers: headers),
       );
+      if (!_isSyncCurrent(ownerScope, generation)) return;
 
       final code = res.statusCode ?? 0;
       if (code >= 200 && code < 300) {
+        // The PHP backend reports the outcome in the body, not the status.
+        final key = AppConfig.phpResponseMode
+            ? PhpEnvelope.tryFrom(res.data)?.key
+            : null;
+        if (OfflineQueuePolicy.isRetryableEnvelopeKey(key)) {
+          await _bumpRetry(op, ownerScope, generation);
+          return;
+        }
+        if (OfflineQueuePolicy.isRejectedEnvelopeKey(key)) {
+          await _box.delete(op.id);
+          if (_isSyncCurrent(ownerScope, generation)) {
+            onOperationFailed?.call(op, 'key:$key');
+          }
+          return;
+        }
         await _box.delete(op.id);
-        onOperationSucceeded?.call(op, res);
+        if (_isSyncCurrent(ownerScope, generation)) {
+          onOperationSucceeded?.call(op, res);
+        }
         return;
       }
 
-      // 4xx = hard fail, drop.
-      if (code >= 400 && code < 500) {
+      // A client error is a permanent rejection of this exact write, so it is
+      // dropped. Transient statuses (408/425/429) are retried like a 5xx.
+      if (OfflineQueuePolicy.isPermanentClientError(code)) {
         await _box.delete(op.id);
-        onOperationFailed?.call(op, 'status:$code');
+        if (_isSyncCurrent(ownerScope, generation)) {
+          onOperationFailed?.call(op, 'status:$code');
+        }
         return;
       }
 
       // 5xx → retry.
-      await _bumpRetry(op);
+      await _bumpRetry(op, ownerScope, generation);
     } on DioException catch (e) {
-      final code = e.response?.statusCode ?? 0;
-      if (code >= 400 && code < 500) {
-        await _box.delete(op.id);
-        onOperationFailed?.call(op, e);
+      if (CancelToken.isCancel(e) || !_isSyncCurrent(ownerScope, generation)) {
         return;
       }
-      await _bumpRetry(op, error: e);
+      final code = e.response?.statusCode ?? 0;
+      if (OfflineQueuePolicy.isPermanentClientError(code)) {
+        await _box.delete(op.id);
+        if (_isSyncCurrent(ownerScope, generation)) {
+          onOperationFailed?.call(op, e);
+        }
+        return;
+      }
+      await _bumpRetry(op, ownerScope, generation, error: e);
     } catch (e) {
-      await _bumpRetry(op, error: e);
+      if (!_isSyncCurrent(ownerScope, generation)) return;
+      await _bumpRetry(op, ownerScope, generation, error: e);
     }
   }
 
-  Future<void> _bumpRetry(QueuedOperation op, {Object? error}) async {
+  Future<void> _bumpRetry(
+    QueuedOperation op,
+    String ownerScope,
+    int generation, {
+    Object? error,
+  }) async {
+    if (!_isSyncCurrent(ownerScope, generation)) return;
     op.retryCount += 1;
-    if (op.retryCount >= _maxRetries) {
+    if (op.retryCount >= OfflineQueuePolicy.maxRetries) {
       await _box.delete(op.id);
-      onOperationFailed?.call(op, error);
+      if (_isSyncCurrent(ownerScope, generation)) {
+        onOperationFailed?.call(op, error);
+      }
       return;
     }
-    await op.save();
+    await _writeOperation(op);
+  }
+
+  bool _isSyncCurrent(String ownerScope, int generation) =>
+      generation == _syncGeneration && ownerScope == _activeOwnerScope;
+
+  void _invalidateSync(String reason) {
+    _syncGeneration++;
+    final token = _syncCancelToken;
+    if (token != null && !token.isCancelled) token.cancel(reason);
+  }
+
+  Future<void> _writeOperation(QueuedOperation operation) async {
+    final encrypted = await _cipher.encrypt(
+      operation.toJson(),
+      ownerScope: operation.ownerScope,
+    );
+    await _box.put(operation.id, encrypted);
+  }
+
+  Future<List<QueuedOperation>> _readOperations(String ownerScope) async {
+    final operations = <QueuedOperation>[];
+    for (final entry in _box.toMap().entries) {
+      try {
+        if (_cipher.ownerScopeOf(entry.value) != ownerScope) continue;
+        final value = await _cipher.decrypt(entry.value);
+        final operation = QueuedOperation.fromJson(value);
+        if (operation.ownerScope == ownerScope) operations.add(operation);
+      } catch (error) {
+        await _box.delete(entry.key);
+        onQueueCorruption?.call(error);
+      }
+    }
+    return operations;
   }
 
   @visibleForTesting
   Future<void> clearAll() async {
+    _invalidateSync('offline_queue_test_clear');
+    if (!_initialized) {
+      _pendingClearRequested = true;
+      return;
+    }
     await _box.clear();
     _pendingController.add(0);
   }

@@ -1,18 +1,18 @@
-import 'package:clean_arch_base/src/config/app_config.dart';
-import 'package:clean_arch_base/src/core/network/error/failures.dart';
-import 'package:clean_arch_base/src/core/network/parser/response_parser.dart';
-import 'package:clean_arch_base/src/core/network/php/php_envelope.dart';
-import 'package:clean_arch_base/src/core/network/php/php_response_keys.dart';
+import 'package:flutter_base/src/config/app_config.dart';
+import 'package:flutter_base/src/core/network/error/failures.dart';
+import 'package:flutter_base/src/core/network/parser/response_parser.dart';
+import 'package:flutter_base/src/core/network/php/php_envelope.dart';
+import 'package:flutter_base/src/core/network/php/php_response_keys.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 dynamic _identity(dynamic json) => json;
 
 Response<dynamic> _res(dynamic data, int code) => Response<dynamic>(
-      requestOptions: RequestOptions(path: '/x'),
-      data: data,
-      statusCode: code,
-    );
+  requestOptions: RequestOptions(path: '/x'),
+  data: data,
+  statusCode: code,
+);
 
 void main() {
   group('PhpEnvelope.tryFrom', () {
@@ -49,8 +49,10 @@ void main() {
     });
 
     test('coerces a string count_notifications to int', () {
-      final env =
-          PhpEnvelope.tryFrom({'key': 'success', 'count_notifications': '7'});
+      final env = PhpEnvelope.tryFrom({
+        'key': 'success',
+        'count_notifications': '7',
+      });
       expect(env!.countNotifications, 7);
     });
 
@@ -89,21 +91,20 @@ void main() {
 
     test('fail -> ValidationFailure carrying msg, fromJson NOT called', () {
       var called = false;
-      final env =
-          PhpEnvelope.tryFrom({'key': 'fail', 'msg': 'invalid coupon'})!;
+      final env = PhpEnvelope.tryFrom({
+        'key': 'fail',
+        'msg': 'invalid coupon',
+      })!;
       final result = ResponseParser.phpOutcome<dynamic>(env, (_) {
         called = true;
         return null;
       });
       expect(called, false);
-      result.fold(
-        (f) {
-          expect(f, isA<ValidationFailure>());
-          expect((f as ValidationFailure).customMessage, 'invalid coupon');
-          expect(f.retryable, false);
-        },
-        (_) => fail('expected Left'),
-      );
+      result.fold((f) {
+        expect(f, isA<ValidationFailure>());
+        expect((f as ValidationFailure).customMessage, 'invalid coupon');
+        expect(f.retryable, false);
+      }, (_) => fail('expected Left'));
     });
 
     test('needActive -> NeedActiveFailure carrying activationData', () {
@@ -112,26 +113,20 @@ void main() {
         'msg': 'activate',
         'data': {'phone': '05x'},
       })!;
-      ResponseParser.phpOutcome<dynamic>(env, _identity).fold(
-        (f) {
-          expect(f, isA<NeedActiveFailure>());
-          final na = f as NeedActiveFailure;
-          expect(na.customMessage, 'activate');
-          expect(na.activationData, {'phone': '05x'});
-        },
-        (_) => fail('expected Left'),
-      );
+      ResponseParser.phpOutcome<dynamic>(env, _identity).fold((f) {
+        expect(f, isA<NeedActiveFailure>());
+        final na = f as NeedActiveFailure;
+        expect(na.customMessage, 'activate');
+        expect(na.activationData, {'phone': '05x'});
+      }, (_) => fail('expected Left'));
     });
 
     test('blocked -> BlockedFailure carrying msg', () {
       final env = PhpEnvelope.tryFrom({'key': 'blocked', 'msg': 'banned'})!;
-      ResponseParser.phpOutcome<dynamic>(env, _identity).fold(
-        (f) {
-          expect(f, isA<BlockedFailure>());
-          expect((f as BlockedFailure).customMessage, 'banned');
-        },
-        (_) => fail('expected Left'),
-      );
+      ResponseParser.phpOutcome<dynamic>(env, _identity).fold((f) {
+        expect(f, isA<BlockedFailure>());
+        expect((f as BlockedFailure).customMessage, 'banned');
+      }, (_) => fail('expected Left'));
     });
 
     test('unauthenticated -> UnauthorizedFailure', () {
@@ -143,15 +138,14 @@ void main() {
     });
 
     test('unauthorized -> PermissionFailure carrying msg', () {
-      final env =
-          PhpEnvelope.tryFrom({'key': 'unauthorized', 'msg': 'no access'})!;
-      ResponseParser.phpOutcome<dynamic>(env, _identity).fold(
-        (f) {
-          expect(f, isA<PermissionFailure>());
-          expect((f as PermissionFailure).customMessage, 'no access');
-        },
-        (_) => fail('expected Left'),
-      );
+      final env = PhpEnvelope.tryFrom({
+        'key': 'unauthorized',
+        'msg': 'no access',
+      })!;
+      ResponseParser.phpOutcome<dynamic>(env, _identity).fold((f) {
+        expect(f, isA<PermissionFailure>());
+        expect((f as PermissionFailure).customMessage, 'no access');
+      }, (_) => fail('expected Left'));
     });
 
     test('exception -> ServerFailure with line/file in technical only', () {
@@ -160,37 +154,36 @@ void main() {
         'msg': 'dev-only boom',
         'data': {'line': 42, 'file': 'x.php'},
       })!;
-      ResponseParser.phpOutcome<dynamic>(env, _identity).fold(
-        (f) {
-          expect(f, isA<ServerFailure>());
-          final sf = f as ServerFailure;
-          expect(sf.customMessage, isNull);
-          expect(sf.technical, contains('42'));
-          expect(sf.technical, contains('x.php'));
-        },
-        (_) => fail('expected Left'),
-      );
+      ResponseParser.phpOutcome<dynamic>(env, _identity).fold((f) {
+        expect(f, isA<ServerFailure>());
+        final sf = f as ServerFailure;
+        expect(sf.customMessage, isNull);
+        expect(sf.technical, contains('42'));
+        expect(sf.technical, contains('x.php'));
+      }, (_) => fail('expected Left'));
     });
   });
 
   group(
     'parse() routes by key regardless of HTTP status (runs when flag is on)',
     () {
-      test('203 {key:needActive} -> NeedActiveFailure (NOT read as success)',
-          () {
-        final result = ResponseParser.parse<dynamic>(
-          _res({
-            'key': 'needActive',
-            'msg': 'activate',
-            'data': {'phone': '05'}
-          }, 203),
-          _identity,
-        );
-        result.fold(
-          (f) => expect(f, isA<NeedActiveFailure>()),
-          (_) => fail('expected Left — 203 must be keyed off `key`'),
-        );
-      });
+      test(
+        '203 {key:needActive} -> NeedActiveFailure (NOT read as success)',
+        () {
+          final result = ResponseParser.parse<dynamic>(
+            _res({
+              'key': 'needActive',
+              'msg': 'activate',
+              'data': {'phone': '05'},
+            }, 203),
+            _identity,
+          );
+          result.fold(
+            (f) => expect(f, isA<NeedActiveFailure>()),
+            (_) => fail('expected Left — 203 must be keyed off `key`'),
+          );
+        },
+      );
 
       test('200 {key:fail} -> ValidationFailure', () {
         final result = ResponseParser.parse<dynamic>(
@@ -219,24 +212,34 @@ void main() {
         : 'asserts flag-on routing; enable with PHP_RESPONSE_MODE=true',
   );
 
-  group('OFF-mode guarantee (runs only when the flag resolves to false)', () {
-    test('a body that WOULD be a PHP envelope goes through the normal path', () {
-      final result = ResponseParser.parse<dynamic>(
-        _res({'key': 'success', 'msg': 'ok', 'data': {'a': 1}}, 200),
-        _identity,
+  group(
+    'OFF-mode guarantee (runs only when the flag resolves to false)',
+    () {
+      test(
+        'a body that WOULD be a PHP envelope goes through the normal path',
+        () {
+          final result = ResponseParser.parse<dynamic>(
+            _res({
+              'key': 'success',
+              'msg': 'ok',
+              'data': {'a': 1},
+            }, 200),
+            _identity,
+          );
+          expect(result.isRight(), true);
+        },
       );
-      expect(result.isRight(), true);
-    });
 
-    test('a 200 {key: fail} is NOT mapped to a failure when mode is off', () {
-      final result = ResponseParser.parse<dynamic>(
-        _res({'key': 'fail', 'msg': 'x'}, 200),
-        _identity,
-      );
-      expect(result.isRight(), true);
-    });
-  },
-      skip: AppConfig.phpResponseMode
-          ? 'asserts flag-off behavior; not valid with PHP_RESPONSE_MODE=true'
-          : false);
+      test('a 200 {key: fail} is NOT mapped to a failure when mode is off', () {
+        final result = ResponseParser.parse<dynamic>(
+          _res({'key': 'fail', 'msg': 'x'}, 200),
+          _identity,
+        );
+        expect(result.isRight(), true);
+      });
+    },
+    skip: AppConfig.phpResponseMode
+        ? 'asserts flag-off behavior; not valid with PHP_RESPONSE_MODE=true'
+        : false,
+  );
 }

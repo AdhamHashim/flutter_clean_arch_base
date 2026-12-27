@@ -1,5 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../config/res/config_imports.dart';
+
+/// An icon or button with a count badge (cart, notifications).
 class BadgeIconWidget extends StatelessWidget {
   final Widget child;
   final int badgeCount;
@@ -10,8 +13,8 @@ class BadgeIconWidget extends StatelessWidget {
     super.key,
     required this.child,
     required this.badgeCount,
-    this.badgeColor = Colors.red,
-    this.textColor = Colors.white,
+    this.badgeColor = AppColors.error,
+    this.textColor = AppColors.white,
   });
 
   @override
@@ -22,8 +25,8 @@ class BadgeIconWidget extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         child,
-        Positioned(
-          right: -6,
+        PositionedDirectional(
+          end: -6,
           top: -6,
           child: Container(
             padding: const EdgeInsets.all(4),
@@ -31,10 +34,7 @@ class BadgeIconWidget extends StatelessWidget {
               color: badgeColor,
               shape: BoxShape.circle,
             ),
-            constraints: const BoxConstraints(
-              minWidth: 18,
-              minHeight: 18,
-            ),
+            constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
             child: Text(
               badgeCount > 99 ? '99+' : badgeCount.toString(),
               style: TextStyle(

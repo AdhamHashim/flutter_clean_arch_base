@@ -24,16 +24,15 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:clean_arch_base/src/core/network/auth/token_storage.dart';
-import 'package:clean_arch_base/src/core/network/base/base_remote_source.dart';
-import 'package:clean_arch_base/src/core/network/cache/cache_config.dart';
-import 'package:clean_arch_base/src/core/network/cancel/request_cancellation_manager.dart';
-import 'package:clean_arch_base/src/core/network/dio_client.dart';
-import 'package:clean_arch_base/src/core/network/error/failures.dart';
-import 'package:clean_arch_base/src/core/network/http_method.dart';
-import 'package:clean_arch_base/src/core/network/interceptors/auth_interceptor.dart';
-import 'package:clean_arch_base/src/core/network/offline/offline_queue_manager.dart';
-import 'package:clean_arch_base/src/core/network/parser/response_parser.dart';
+import 'package:flutter_base/src/core/network/auth/token_storage.dart';
+import 'package:flutter_base/src/core/network/base/base_remote_source.dart';
+import 'package:flutter_base/src/core/network/cancel/request_cancellation_manager.dart';
+import 'package:flutter_base/src/core/network/dio_client.dart';
+import 'package:flutter_base/src/core/network/error/failures.dart';
+import 'package:flutter_base/src/core/network/http_method.dart';
+import 'package:flutter_base/src/core/network/interceptors/auth_interceptor.dart';
+import 'package:flutter_base/src/core/network/offline/offline_queue_manager.dart';
+import 'package:flutter_base/src/core/network/parser/response_parser.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,19 +46,19 @@ import 'package:http_mock_adapter/http_mock_adapter.dart';
 /// A Dio configured exactly like `DioClient._baseOptions` so every test sees
 /// the same `validateStatus`/timeout/responseType behaviour as production.
 Dio _prodDio() => Dio(
-      BaseOptions(
-        baseUrl: 'https://api.test/',
-        connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 15),
-        sendTimeout: const Duration(seconds: 15),
-        responseType: ResponseType.json,
-        headers: const {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        validateStatus: (status) => status != null && status < 500,
-      ),
-    );
+  BaseOptions(
+    baseUrl: 'https://api.test/',
+    connectTimeout: const Duration(seconds: 15),
+    receiveTimeout: const Duration(seconds: 15),
+    sendTimeout: const Duration(seconds: 15),
+    responseType: ResponseType.json,
+    headers: const {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    },
+    validateStatus: (status) => status != null && status < 500,
+  ),
+);
 
 /// Concrete `BaseRemoteSource` so we can exercise the real `request()` /
 /// `safeApiCall()` pipeline with an injected Dio.
@@ -68,12 +67,12 @@ class _TestSource extends BaseRemoteSource {
 }
 
 ResponseBody _json(String body, int code) => ResponseBody.fromString(
-      body,
-      code,
-      headers: {
-        Headers.contentTypeHeader: ['application/json'],
-      },
-    );
+  body,
+  code,
+  headers: {
+    Headers.contentTypeHeader: ['application/json'],
+  },
+);
 
 ResponseBody _body(String body, int code, String contentType) =>
     ResponseBody.fromString(
@@ -100,7 +99,11 @@ class _ScriptAdapter implements HttpClientAdapter {
   _ScriptAdapter(this.responder);
 
   final FutureOr<ResponseBody> Function(
-      RequestOptions o, Uint8List body, int callNumber) responder;
+    RequestOptions o,
+    Uint8List body,
+    int callNumber,
+  )
+  responder;
 
   int calls = 0;
   final List<RequestOptions> seen = <RequestOptions>[];
@@ -142,31 +145,30 @@ class _ScriptAdapter implements HttpClientAdapter {
 /// In-memory mock of the flutter_secure_storage platform channel so the real
 /// [TokenStorage] can read/write/clear without a device Keychain.
 void _installSecureStorageMock() {
-  const channel =
-      MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+  const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
   final store = <String, String>{};
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(channel, (call) async {
-    final args = (call.arguments as Map?) ?? const {};
-    switch (call.method) {
-      case 'write':
-        store[args['key'] as String] = args['value'] as String;
+        final args = (call.arguments as Map?) ?? const {};
+        switch (call.method) {
+          case 'write':
+            store[args['key'] as String] = args['value'] as String;
+            return null;
+          case 'read':
+            return store[args['key'] as String];
+          case 'delete':
+            store.remove(args['key'] as String);
+            return null;
+          case 'deleteAll':
+            store.clear();
+            return null;
+          case 'readAll':
+            return Map<String, String>.from(store);
+          case 'containsKey':
+            return store.containsKey(args['key'] as String);
+        }
         return null;
-      case 'read':
-        return store[args['key'] as String];
-      case 'delete':
-        store.remove(args['key'] as String);
-        return null;
-      case 'deleteAll':
-        store.clear();
-        return null;
-      case 'readAll':
-        return Map<String, String>.from(store);
-      case 'containsKey':
-        return store.containsKey(args['key'] as String);
-    }
-    return null;
-  });
+      });
 }
 
 Future<void> _pumpUntil(
@@ -269,8 +271,9 @@ void main() {
     for (final entry in expected.entries) {
       test('HTTP ${entry.key} -> ${entry.value}', () async {
         final dio = _prodDio()
-          ..httpClientAdapter =
-              _ScriptAdapter((o, b, n) => _json('{"message":"e"}', entry.key));
+          ..httpClientAdapter = _ScriptAdapter(
+            (o, b, n) => _json('{"message":"e"}', entry.key),
+          );
         final result = await _TestSource(dio).request<dynamic>(
           method: HttpMethod.get,
           endpoint: 'status/${entry.key}',
@@ -279,8 +282,11 @@ void main() {
         );
         expect(result.isLeft(), isTrue, reason: '${entry.key} should be Left');
         result.fold(
-          (f) => expect(f.runtimeType, entry.value,
-              reason: '${entry.key} -> ${entry.value}'),
+          (f) => expect(
+            f.runtimeType,
+            entry.value,
+            reason: '${entry.key} -> ${entry.value}',
+          ),
           (_) => fail('expected Left for ${entry.key}'),
         );
       });
@@ -355,8 +361,7 @@ void main() {
       );
     });
 
-    test('HTML mislabelled as Content-Type: application/json -> ParseFailure',
-        () async {
+    test('HTML mislabelled as Content-Type: application/json -> ParseFailure', () async {
       // The real Cloudflare/WAF case: a challenge/redirect HTML page returned
       // with a JSON content-type. Dio's transformer runs jsonDecode -> throws
       // FormatException BEFORE ResponseParser's _looksLikeHtml guard runs, and
@@ -377,33 +382,43 @@ void main() {
       );
       expect(result.isLeft(), isTrue);
       result.fold(
-        (f) => expect(f, isA<ParseFailure>(),
-            reason: 'HTML under a JSON content-type must map to ParseFailure '
-                '(not a misleading NetworkFailure); got ${f.runtimeType}'),
+        (f) => expect(
+          f,
+          isA<ParseFailure>(),
+          reason:
+              'HTML under a JSON content-type must map to ParseFailure '
+              '(not a misleading NetworkFailure); got ${f.runtimeType}',
+        ),
         (_) => fail('expected Left'),
       );
     });
 
-    test('malformed JSON (Content-Type: application/json) -> ParseFailure',
-        () async {
-      final dio = _prodDio()
-        ..httpClientAdapter = _ScriptAdapter(
-          (o, b, n) => _body('<<< truncated >>>', 400, 'application/json'),
+    test(
+      'malformed JSON (Content-Type: application/json) -> ParseFailure',
+      () async {
+        final dio = _prodDio()
+          ..httpClientAdapter = _ScriptAdapter(
+            (o, b, n) => _body('<<< truncated >>>', 400, 'application/json'),
+          );
+        final result = await _TestSource(dio).request<dynamic>(
+          method: HttpMethod.get,
+          endpoint: 'data',
+          fromJson: (j) => j,
+          cancelKey: 'malformed-json',
         );
-      final result = await _TestSource(dio).request<dynamic>(
-        method: HttpMethod.get,
-        endpoint: 'data',
-        fromJson: (j) => j,
-        cancelKey: 'malformed-json',
-      );
-      expect(result.isLeft(), isTrue);
-      result.fold(
-        (f) => expect(f, isA<ParseFailure>(),
-            reason: 'a malformed/truncated JSON body must map to ParseFailure; '
-                'got ${f.runtimeType}'),
-        (_) => fail('expected Left'),
-      );
-    });
+        expect(result.isLeft(), isTrue);
+        result.fold(
+          (f) => expect(
+            f,
+            isA<ParseFailure>(),
+            reason:
+                'a malformed/truncated JSON body must map to ParseFailure; '
+                'got ${f.runtimeType}',
+          ),
+          (_) => fail('expected Left'),
+        );
+      },
+    );
   });
 
   // ──────────────────────────────────────────────────────────────────
@@ -413,87 +428,205 @@ void main() {
     setUp(() async => TokenStorage.instance.clear());
     tearDown(() async => TokenStorage.instance.clear());
 
-    test('401 WITHOUT a refresh token -> clean UnauthorizedFailure (no hang)',
-        () async {
-      await TokenStorage.instance.save(access: 'old'); // refresh stays null
-      final dio = _prodDio()
-        ..httpClientAdapter =
-            _ScriptAdapter((o, b, n) => _json('{"message":"unauth"}', 401));
-      dio.interceptors.add(AuthInterceptor(dio, storage: TokenStorage.instance));
-
-      final result = await _TestSource(dio)
-          .request<dynamic>(
-            method: HttpMethod.get,
-            endpoint: 'me',
-            fromJson: (j) => j,
-            cancelKey: 'me-no-refresh',
-          )
-          .timeout(const Duration(seconds: 4));
-
-      result.fold(
-        (f) => expect(f, isA<UnauthorizedFailure>()),
-        (_) => fail('expected Left(UnauthorizedFailure)'),
-      );
-    });
-
-    test('401 WITH a refresh token: refresh once, then retry with new token',
-        () async {
-      await TokenStorage.instance.save(access: 'old', refresh: 'r');
-      var refreshCalls = 0;
-      final adapter = _ScriptAdapter((o, b, n) {
-        if (o.path.contains('refresh-token')) {
-          refreshCalls += 1;
-          return _json('{"access_token":"new"}', 200);
-        }
-        if (o.headers['Authorization'] == 'Bearer new') {
-          return _json('{"ok":true}', 200);
-        }
-        return _json('{"message":"unauth"}', 401);
-      });
-      final dio = _prodDio()..httpClientAdapter = adapter;
-      dio.interceptors.add(AuthInterceptor(dio, storage: TokenStorage.instance));
-
-      Response<dynamic>? res;
-      try {
-        res = await dio.get<dynamic>('me').timeout(const Duration(seconds: 4));
-      } on TimeoutException {
-        fail(
-          'REGRESSION: the 401→refresh cycle deadlocked again '
-          '(refreshCalls=$refreshCalls, totalHits=${adapter.calls}, '
-          'paths=${adapter.paths}). AuthInterceptor must stay a plain '
-          'Interceptor and refresh on a throwaway Dio so it never hangs.',
+    test(
+      '401 WITHOUT a refresh token -> clean UnauthorizedFailure (no hang)',
+      () async {
+        await TokenStorage.instance.save(access: 'old'); // refresh stays null
+        final dio = _prodDio()
+          ..httpClientAdapter = _ScriptAdapter(
+            (o, b, n) => _json('{"message":"unauth"}', 401),
+          );
+        dio.interceptors.add(
+          AuthInterceptor(dio, storage: TokenStorage.instance),
         );
-      }
-      expect(res.statusCode, 200);
-      expect(refreshCalls, 1, reason: 'exactly one refresh');
-      expect(adapter.callsForPath('me'), 2, reason: 'original + one retry');
-    }, timeout: const Timeout(Duration(seconds: 15)));
 
-    test('concurrent 401s trigger exactly ONE refresh (single-flight)',
-        () async {
-      await TokenStorage.instance.save(access: 'old', refresh: 'r');
-      var refreshCalls = 0;
-      final adapter = _ScriptAdapter((o, b, n) {
-        if (o.path.contains('refresh-token')) {
-          refreshCalls += 1;
-          return _json('{"access_token":"new"}', 200);
+        final result = await _TestSource(dio)
+            .request<dynamic>(
+              method: HttpMethod.get,
+              endpoint: 'me',
+              fromJson: (j) => j,
+              cancelKey: 'me-no-refresh',
+            )
+            .timeout(const Duration(seconds: 4));
+
+        result.fold(
+          (f) => expect(f, isA<UnauthorizedFailure>()),
+          (_) => fail('expected Left(UnauthorizedFailure)'),
+        );
+      },
+    );
+
+    test(
+      '401 WITH a refresh token: refresh once, then retry with new token',
+      () async {
+        await TokenStorage.instance.save(access: 'old', refresh: 'r');
+        var refreshCalls = 0;
+        final adapter = _ScriptAdapter((o, b, n) {
+          if (o.path.contains('refresh-token')) {
+            refreshCalls += 1;
+            return _json('{"access_token":"new"}', 200);
+          }
+          if (o.headers['Authorization'] == 'Bearer new') {
+            return _json('{"ok":true}', 200);
+          }
+          return _json('{"message":"unauth"}', 401);
+        });
+        final dio = _prodDio()..httpClientAdapter = adapter;
+        dio.interceptors.add(
+          AuthInterceptor(dio, storage: TokenStorage.instance),
+        );
+
+        Response<dynamic>? res;
+        try {
+          res = await dio
+              .get<dynamic>(
+                'me',
+                options: Options(headers: const {'Accept-Language': 'ar'}),
+              )
+              .timeout(const Duration(seconds: 4));
+        } on TimeoutException {
+          fail(
+            'REGRESSION: the 401→refresh cycle deadlocked again '
+            '(refreshCalls=$refreshCalls, totalHits=${adapter.calls}, '
+            'paths=${adapter.paths}). AuthInterceptor must stay a plain '
+            'Interceptor and refresh on a throwaway Dio so it never hangs.',
+          );
         }
-        if (o.headers['Authorization'] == 'Bearer new') {
-          return _json('{"ok":true}', 200);
-        }
-        return _json('{"message":"unauth"}', 401);
+        expect(res.statusCode, 200);
+        expect(refreshCalls, 1, reason: 'exactly one refresh');
+        expect(adapter.callsForPath('me'), 2, reason: 'original + one retry');
+        final refreshRequest = adapter.seen.singleWhere(
+          (request) => request.path.contains('refresh-token'),
+        );
+        expect(
+          refreshRequest.headers['Accept-Language'],
+          'ar',
+          reason: 'refresh must preserve the challenged request locale',
+        );
+        expect(
+          adapter.seen
+              .where((request) => request.path.contains('me'))
+              .map((request) => request.headers['Accept-Language']),
+          everyElement('ar'),
+          reason: 'the original request and its retry keep the same locale',
+        );
+      },
+      timeout: const Timeout(Duration(seconds: 15)),
+    );
+
+    test(
+      'concurrent 401s trigger exactly ONE refresh (single-flight)',
+      () async {
+        await TokenStorage.instance.save(access: 'old', refresh: 'r');
+        var refreshCalls = 0;
+        final adapter = _ScriptAdapter((o, b, n) {
+          if (o.path.contains('refresh-token')) {
+            refreshCalls += 1;
+            return _json('{"access_token":"new"}', 200);
+          }
+          if (o.headers['Authorization'] == 'Bearer new') {
+            return _json('{"ok":true}', 200);
+          }
+          return _json('{"message":"unauth"}', 401);
+        });
+        final dio = _prodDio()..httpClientAdapter = adapter;
+        dio.interceptors.add(
+          AuthInterceptor(dio, storage: TokenStorage.instance),
+        );
+
+        final results = await Future.wait([
+          dio.get<dynamic>('me'),
+          dio.get<dynamic>('users'),
+          dio.get<dynamic>('products'),
+        ]).timeout(const Duration(seconds: 5));
+
+        expect(results.every((r) => r.statusCode == 200), isTrue);
+        expect(refreshCalls, 1, reason: '3 concurrent 401s -> 1 refresh');
+      },
+    );
+
+    test(
+      'delayed refresh cannot overwrite or retry under a newer account',
+      () async {
+        await TokenStorage.instance.save(access: 'old', refresh: 'old-r');
+        final refreshStarted = Completer<void>();
+        final releaseRefresh = Completer<void>();
+        var protectedCalls = 0;
+        final adapter = _ScriptAdapter((o, b, n) async {
+          if (o.path.contains('refresh-token')) {
+            refreshStarted.complete();
+            await releaseRefresh.future;
+            return _json(
+              '{"access_token":"stale-access","refresh_token":"stale-r"}',
+              200,
+            );
+          }
+          protectedCalls++;
+          return _json('{"message":"unauth"}', 401);
+        });
+        final dio = _prodDio()..httpClientAdapter = adapter;
+        dio.interceptors.add(
+          AuthInterceptor(dio, storage: TokenStorage.instance),
+        );
+
+        final oldRequest = dio.get<dynamic>('me');
+        await refreshStarted.future;
+        await TokenStorage.instance.clear();
+        await TokenStorage.instance.save(
+          access: 'new-account-access',
+          refresh: 'new-account-refresh',
+        );
+        releaseRefresh.complete();
+
+        await expectLater(
+          oldRequest,
+          throwsA(
+            isA<DioException>().having(
+              (error) => error.type,
+              'type',
+              DioExceptionType.cancel,
+            ),
+          ),
+        );
+        expect(TokenStorage.instance.accessToken, 'new-account-access');
+        expect(TokenStorage.instance.refreshToken, 'new-account-refresh');
+        expect(
+          protectedCalls,
+          1,
+          reason: 'the old request must never retry with the new account',
+        );
+      },
+    );
+
+    test('successful old-session response is cancelled after logout', () async {
+      await TokenStorage.instance.save(access: 'old', refresh: 'old-r');
+      final requestStarted = Completer<void>();
+      final releaseRequest = Completer<void>();
+      final adapter = _ScriptAdapter((o, b, n) async {
+        requestStarted.complete();
+        await releaseRequest.future;
+        return _json('{"private":"old-user-data"}', 200);
       });
       final dio = _prodDio()..httpClientAdapter = adapter;
-      dio.interceptors.add(AuthInterceptor(dio, storage: TokenStorage.instance));
+      dio.interceptors.add(
+        AuthInterceptor(dio, storage: TokenStorage.instance),
+      );
 
-      final results = await Future.wait([
-        dio.get<dynamic>('me'),
-        dio.get<dynamic>('users'),
-        dio.get<dynamic>('products'),
-      ]).timeout(const Duration(seconds: 5));
+      final oldRequest = dio.get<dynamic>('private-data');
+      await requestStarted.future;
+      await TokenStorage.instance.clear();
+      releaseRequest.complete();
 
-      expect(results.every((r) => r.statusCode == 200), isTrue);
-      expect(refreshCalls, 1, reason: '3 concurrent 401s -> 1 refresh');
+      await expectLater(
+        oldRequest,
+        throwsA(
+          isA<DioException>().having(
+            (error) => error.type,
+            'type',
+            DioExceptionType.cancel,
+          ),
+        ),
+      );
     });
   });
 
@@ -508,7 +641,9 @@ void main() {
       await TokenStorage.instance.save(access: 'tok');
       final adapter = _ScriptAdapter((o, b, n) => _json('{"ok":true}', 200));
       final dio = _prodDio()..httpClientAdapter = adapter;
-      dio.interceptors.add(AuthInterceptor(dio, storage: TokenStorage.instance));
+      dio.interceptors.add(
+        AuthInterceptor(dio, storage: TokenStorage.instance),
+      );
 
       await _TestSource(dio).request<dynamic>(
         method: HttpMethod.post,
@@ -526,7 +661,9 @@ void main() {
       await TokenStorage.instance.save(access: 'tok');
       final adapter = _ScriptAdapter((o, b, n) => _json('{"ok":true}', 200));
       final dio = _prodDio()..httpClientAdapter = adapter;
-      dio.interceptors.add(AuthInterceptor(dio, storage: TokenStorage.instance));
+      dio.interceptors.add(
+        AuthInterceptor(dio, storage: TokenStorage.instance),
+      );
 
       await _TestSource(dio).request<dynamic>(
         method: HttpMethod.get,
@@ -545,96 +682,119 @@ void main() {
   group('S7 query/body/multipart', () {
     tearDown(() async => TokenStorage.instance.clear());
 
-    test('queryParameters (default digit-normalization) reaches the network',
-        () async {
-      // Regression: _normalizeArabicDigits must keep the query map a
-      // Map<String,dynamic> so request()'s `as Map<String,dynamic>` cast does
-      // not throw before safeApiCall's try/catch.
-      final adapter = _ScriptAdapter((o, b, n) => _json('{"ok":true}', 200));
-      final dio = _prodDio()..httpClientAdapter = adapter;
-      try {
-        await _TestSource(dio).request<dynamic>(
+    test(
+      'queryParameters (default digit-normalization) reaches the network',
+      () async {
+        // Regression: _normalizeArabicDigits must keep the query map a
+        // Map<String,dynamic> so request()'s `as Map<String,dynamic>` cast does
+        // not throw before safeApiCall's try/catch.
+        final adapter = _ScriptAdapter((o, b, n) => _json('{"ok":true}', 200));
+        final dio = _prodDio()..httpClientAdapter = adapter;
+        try {
+          await _TestSource(dio).request<dynamic>(
+            method: HttpMethod.get,
+            endpoint: 'products',
+            queryParameters: const {'page': 1, 'search': 'shoe'},
+            fromJson: (j) => j,
+            cancelKey: 'q-default',
+          );
+        } catch (e) {
+          fail(
+            'request() with queryParameters threw "$e" instead of returning '
+            'Either — _normalizeArabicDigits must return Map<String,dynamic>.',
+          );
+        }
+        expect(adapter.seen.single.queryParameters, {
+          'page': 1,
+          'search': 'shoe',
+        });
+      },
+    );
+
+    test(
+      '(control) queryParameters with normalizeArabicDigits:false works',
+      () async {
+        final adapter = _ScriptAdapter((o, b, n) => _json('{"ok":true}', 200));
+        final dio = _prodDio()..httpClientAdapter = adapter;
+        final result = await _TestSource(dio).request<dynamic>(
           method: HttpMethod.get,
           endpoint: 'products',
           queryParameters: const {'page': 1, 'search': 'shoe'},
+          normalizeArabicDigits: false,
           fromJson: (j) => j,
-          cancelKey: 'q-default',
+          cancelKey: 'q-off',
         );
-      } catch (e) {
-        fail('request() with queryParameters threw "$e" instead of returning '
-            'Either — _normalizeArabicDigits must return Map<String,dynamic>.');
-      }
-      expect(adapter.seen.single.queryParameters, {'page': 1, 'search': 'shoe'});
-    });
+        expect(result.isRight(), isTrue);
+        expect(adapter.seen.single.queryParameters, {
+          'page': 1,
+          'search': 'shoe',
+        });
+      },
+    );
 
-    test('(control) queryParameters with normalizeArabicDigits:false works',
-        () async {
-      final adapter = _ScriptAdapter((o, b, n) => _json('{"ok":true}', 200));
-      final dio = _prodDio()..httpClientAdapter = adapter;
-      final result = await _TestSource(dio).request<dynamic>(
-        method: HttpMethod.get,
-        endpoint: 'products',
-        queryParameters: const {'page': 1, 'search': 'shoe'},
-        normalizeArabicDigits: false,
-        fromJson: (j) => j,
-        cancelKey: 'q-off',
-      );
-      expect(result.isRight(), isTrue);
-      expect(adapter.seen.single.queryParameters,
-          {'page': 1, 'search': 'shoe'});
-    });
+    test(
+      'request(asFormData:true) sends a multipart body (default normalize)',
+      () async {
+        // Regression: with the digit-normalization fix the body stays a
+        // Map<String,dynamic>, so the asFormData guard passes and FormData.fromMap
+        // runs even with the default normalizeArabicDigits:true.
+        final adapter = _ScriptAdapter((o, b, n) => _json('{"ok":true}', 200));
+        final dio = _prodDio()..httpClientAdapter = adapter;
+        final result = await _TestSource(dio).request<dynamic>(
+          method: HttpMethod.post,
+          endpoint: 'upload',
+          body: {
+            'note': 'avatar',
+            'file': MultipartFile.fromBytes(const [1, 2, 3], filename: 'a.bin'),
+          },
+          asFormData: true,
+          fromJson: (j) => j,
+          cancelKey: 'upload-default',
+        );
+        expect(result.isRight(), isTrue);
+        expect(
+          adapter.callsForPath('upload'),
+          1,
+          reason: 'upload must reach the network as multipart',
+        );
+        final contentType = adapter
+            .seen
+            .single
+            .headers[Headers.contentTypeHeader]
+            .toString();
+        expect(contentType, contains('multipart/form-data'));
+      },
+    );
 
-    test('request(asFormData:true) sends a multipart body (default normalize)',
-        () async {
-      // Regression: with the digit-normalization fix the body stays a
-      // Map<String,dynamic>, so the asFormData guard passes and FormData.fromMap
-      // runs even with the default normalizeArabicDigits:true.
-      final adapter = _ScriptAdapter((o, b, n) => _json('{"ok":true}', 200));
-      final dio = _prodDio()..httpClientAdapter = adapter;
-      final result = await _TestSource(dio).request<dynamic>(
-        method: HttpMethod.post,
-        endpoint: 'upload',
-        body: {
-          'note': 'avatar',
-          'file': MultipartFile.fromBytes(const [1, 2, 3], filename: 'a.bin'),
-        },
-        asFormData: true,
-        fromJson: (j) => j,
-        cancelKey: 'upload-default',
-      );
-      expect(result.isRight(), isTrue);
-      expect(adapter.callsForPath('upload'), 1,
-          reason: 'upload must reach the network as multipart');
-      final contentType =
-          adapter.seen.single.headers[Headers.contentTypeHeader].toString();
-      expect(contentType, contains('multipart/form-data'));
-    });
+    test(
+      '(control) asFormData with normalizeArabicDigits:false -> multipart',
+      () async {
+        final adapter = _ScriptAdapter((o, b, n) => _json('{"ok":true}', 200));
+        final dio = _prodDio()..httpClientAdapter = adapter;
+        await _TestSource(dio).request<dynamic>(
+          method: HttpMethod.post,
+          endpoint: 'upload',
+          body: {
+            'note': 'avatar',
+            'file': MultipartFile.fromBytes(const [1, 2, 3], filename: 'a.bin'),
+          },
+          asFormData: true,
+          normalizeArabicDigits: false,
+          fromJson: (j) => j,
+          cancelKey: 'upload-off',
+        );
+        final contentType = adapter
+            .seen
+            .single
+            .headers[Headers.contentTypeHeader]
+            .toString();
+        // Boundary is generated by Dio, not hardcoded.
+        expect(contentType, contains('multipart/form-data'));
+        expect(contentType, contains('boundary'));
+      },
+    );
 
-    test('(control) asFormData with normalizeArabicDigits:false -> multipart',
-        () async {
-      final adapter = _ScriptAdapter((o, b, n) => _json('{"ok":true}', 200));
-      final dio = _prodDio()..httpClientAdapter = adapter;
-      await _TestSource(dio).request<dynamic>(
-        method: HttpMethod.post,
-        endpoint: 'upload',
-        body: {
-          'note': 'avatar',
-          'file': MultipartFile.fromBytes(const [1, 2, 3], filename: 'a.bin'),
-        },
-        asFormData: true,
-        normalizeArabicDigits: false,
-        fromJson: (j) => j,
-        cancelKey: 'upload-off',
-      );
-      final contentType =
-          adapter.seen.single.headers[Headers.contentTypeHeader].toString();
-      // Boundary is generated by Dio, not hardcoded.
-      expect(contentType, contains('multipart/form-data'));
-      expect(contentType, contains('boundary'));
-    });
-
-    test("a 401'd multipart upload is retried with a rebuilt, non-empty body",
-        () async {
+    test("a 401'd multipart upload is retried with a rebuilt, non-empty body", () async {
       // The real path: request(asFormData) -> 401 -> AuthInterceptor refresh ->
       // _retry, which must clone the single-use FormData so the replayed upload
       // carries the body (and the user is NOT spuriously logged out).
@@ -653,7 +813,9 @@ void main() {
         return _json('{"message":"unauth"}', 401);
       });
       final dio = _prodDio()..httpClientAdapter = adapter;
-      dio.interceptors.add(AuthInterceptor(dio, storage: TokenStorage.instance));
+      dio.interceptors.add(
+        AuthInterceptor(dio, storage: TokenStorage.instance),
+      );
 
       final result = await _TestSource(dio)
           .request<dynamic>(
@@ -661,8 +823,13 @@ void main() {
             endpoint: 'upload',
             body: {
               'note': 'avatar',
-              'file': MultipartFile.fromBytes(const [1, 2, 3, 4, 5],
-                  filename: 'a.bin'),
+              'file': MultipartFile.fromBytes(const [
+                1,
+                2,
+                3,
+                4,
+                5,
+              ], filename: 'a.bin'),
             },
             asFormData: true,
             fromJson: (j) => j,
@@ -670,11 +837,17 @@ void main() {
           )
           .timeout(const Duration(seconds: 5));
 
-      expect(result.isRight(), isTrue,
-          reason: 'upload succeeds after refresh + retry');
+      expect(
+        result.isRight(),
+        isTrue,
+        reason: 'upload succeeds after refresh + retry',
+      );
       expect(firstUploadLen, greaterThan(0));
-      expect(retryUploadLen, greaterThan(0),
-          reason: 'retried multipart body is rebuilt (cloned), not empty');
+      expect(
+        retryUploadLen,
+        greaterThan(0),
+        reason: 'retried multipart body is rebuilt (cloned), not empty',
+      );
     });
   });
 
@@ -765,12 +938,12 @@ void main() {
 
       final dir = await Directory.systemTemp.createTemp('hive_offline_audit');
       Hive.init(dir.path);
-      await CacheConfig.init();
 
       counting = _ScriptAdapter((o, b, n) => _json('{"id":1}', 200));
       DioClient().dio.httpClientAdapter = counting;
 
-      await OfflineQueueManager().init();
+      await OfflineQueueManager().init(encryptionKey: Hive.generateSecureKey());
+      OfflineQueueManager().activateOwnerScope('test-user');
     });
 
     setUp(() async => OfflineQueueManager().clearAll());
@@ -781,69 +954,213 @@ void main() {
         endpoint: 'products',
         method: 'POST',
         body: const {'name': 'x'},
+        ownerScope: 'test-user',
       );
       await _pumpUntil(() => OfflineQueueManager().pendingCount == 0);
 
-      expect(OfflineQueueManager().pendingCount, 0,
-          reason: 'op removed after a successful replay');
-      expect(counting.callsForPath('products') - before, 1,
-          reason: 'replayed exactly once');
-    });
-
-    test('replayed non-idempotent op carries a stable Idempotency-Key',
-        () async {
-      final op = await OfflineQueueManager().enqueue(
-        endpoint: 'orders',
-        method: 'POST',
-        body: const {'sku': 'A1'},
-      );
-      await _pumpUntil(() => OfflineQueueManager().pendingCount == 0);
-
-      final replay = counting.seen.lastWhere((o) => o.path.contains('orders'));
-      final headers = <String, dynamic>{
-        for (final e in replay.headers.entries) e.key.toLowerCase(): e.value,
-      };
       expect(
-        headers['idempotency-key'],
-        op.id,
-        reason:
-            'offline replay must send a stable Idempotency-Key (the op id) so a '
-            'lost-response retry cannot create a duplicate write',
+        OfflineQueueManager().pendingCount,
+        0,
+        reason: 'op removed after a successful replay',
+      );
+      expect(
+        counting.callsForPath('products') - before,
+        1,
+        reason: 'replayed exactly once',
       );
     });
+
+    test(
+      'replayed non-idempotent op carries a stable Idempotency-Key',
+      () async {
+        final op = await OfflineQueueManager().enqueue(
+          endpoint: 'orders',
+          method: 'POST',
+          body: const {'sku': 'A1'},
+          ownerScope: 'test-user',
+        );
+        await _pumpUntil(() => OfflineQueueManager().pendingCount == 0);
+
+        final replay = counting.seen.lastWhere(
+          (o) => o.path.contains('orders'),
+        );
+        final headers = <String, dynamic>{
+          for (final e in replay.headers.entries) e.key.toLowerCase(): e.value,
+        };
+        expect(
+          headers['idempotency-key'],
+          op.id,
+          reason:
+              'offline replay must send a stable Idempotency-Key (the op id) so a '
+              'lost-response retry cannot create a duplicate write',
+        );
+      },
+    );
+
+    test('a permanent client error drops the op and reports failure', () async {
+      final manager = OfflineQueueManager();
+      final rejecting = _ScriptAdapter((o, b, n) => _json('{"e":1}', 422));
+      DioClient().dio.httpClientAdapter = rejecting;
+      final failures = <Object?>[];
+      manager.onOperationFailed = (_, error) => failures.add(error);
+
+      await manager.enqueue(
+        endpoint: 'rejected',
+        method: 'POST',
+        ownerScope: 'test-user',
+      );
+      // Wait for the failure callback itself: the op can leave the queue
+      // before the callback fires, so pendingCount alone is racy.
+      await _pumpUntil(() => failures.isNotEmpty && manager.pendingCount == 0);
+
+      expect(failures, ['status:422']);
+      manager.onOperationFailed = null;
+      DioClient().dio.httpClientAdapter = counting;
+    });
+
+    test(
+      'rate limiting keeps the offline write and replays it later',
+      () async {
+        final manager = OfflineQueueManager();
+        var status = 429;
+        final throttled = _ScriptAdapter(
+          (o, b, n) =>
+              _json('{"id":1}', o.path.contains('throttled') ? status : 200),
+        );
+        DioClient().dio.httpClientAdapter = throttled;
+        final failures = <Object?>[];
+        manager.onOperationFailed = (_, error) => failures.add(error);
+
+        await manager.enqueue(
+          endpoint: 'throttled',
+          method: 'POST',
+          ownerScope: 'test-user',
+        );
+        await _pumpUntil(() => throttled.callsForPath('throttled') >= 1);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(manager.pendingCount, 1, reason: '429 must not drop the write');
+        expect(failures, isEmpty);
+
+        status = 200;
+        // The first worker may still be unwinding (single-flight guard), in
+        // which case the first activation is a no-op. Re-activate until the
+        // replay has actually reached the adapter.
+        await _pumpUntil(() {
+          manager.activateOwnerScope('test-user');
+          return throttled.callsForPath('throttled') >= 2 &&
+              manager.pendingCount == 0;
+        });
+
+        expect(throttled.callsForPath('throttled'), 2);
+        expect(failures, isEmpty);
+        manager.onOperationFailed = null;
+        DioClient().dio.httpClientAdapter = counting;
+      },
+    );
+
+    test(
+      'a request timeout status keeps the write for the next replay',
+      () async {
+        final manager = OfflineQueueManager();
+        final timedOut = _ScriptAdapter((o, b, n) => _json('{}', 408));
+        DioClient().dio.httpClientAdapter = timedOut;
+
+        await manager.enqueue(
+          endpoint: 'slow-write',
+          method: 'PUT',
+          ownerScope: 'test-user',
+        );
+        await _pumpUntil(() => timedOut.callsForPath('slow-write') >= 1);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(manager.pendingCount, 1);
+        DioClient().dio.httpClientAdapter = counting;
+      },
+    );
+
+    test(
+      'owner switch cancels in-flight replay and never starts the next op',
+      () async {
+        final firstStarted = Completer<void>();
+        final releaseFirst = Completer<void>();
+        final delayed = _ScriptAdapter((o, b, n) async {
+          if (!firstStarted.isCompleted) firstStarted.complete();
+          await releaseFirst.future;
+          return _json('{"id":1}', 200);
+        });
+        var staleSuccessCallback = false;
+        final manager = OfflineQueueManager();
+        manager.activateOwnerScope(null);
+        await manager.enqueue(
+          endpoint: 'owner-a/first',
+          method: 'POST',
+          ownerScope: 'owner-a',
+        );
+        await manager.enqueue(
+          endpoint: 'owner-a/second',
+          method: 'POST',
+          ownerScope: 'owner-a',
+        );
+        DioClient().dio.httpClientAdapter = delayed;
+        manager.onOperationSucceeded = (_, _) => staleSuccessCallback = true;
+
+        manager.activateOwnerScope('owner-a');
+        await firstStarted.future.timeout(const Duration(seconds: 5));
+        manager.activateOwnerScope(null);
+        await manager.clearPending();
+        manager.activateOwnerScope('owner-b');
+        releaseFirst.complete();
+        await _pumpUntil(() => manager.pendingCount == 0);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        expect(delayed.calls, 1);
+        expect(staleSuccessCallback, isFalse);
+
+        manager.onOperationSucceeded = null;
+        DioClient().dio.httpClientAdapter = counting;
+        manager.activateOwnerScope('test-user');
+      },
+    );
   });
 
   // ──────────────────────────────────────────────────────────────────
   // S10 — Interceptor structure
   // ──────────────────────────────────────────────────────────────────
   group('S10 interceptor structure', () {
-    test('an interceptor that never calls a handler hangs the request',
-        () async {
-      // Guard test: proves a missing next/resolve/reject = infinite hang, so
-      // the audit's claim that every real interceptor path calls a handler is
-      // a meaningful one.
-      final dio = _prodDio()
-        ..httpClientAdapter =
-            _ScriptAdapter((o, b, n) => _json('{"ok":true}', 200));
-      dio.interceptors.add(_BlackHoleInterceptor());
+    test(
+      'an interceptor that never calls a handler hangs the request',
+      () async {
+        // Guard test: proves a missing next/resolve/reject = infinite hang, so
+        // the audit's claim that every real interceptor path calls a handler is
+        // a meaningful one.
+        final dio = _prodDio()
+          ..httpClientAdapter = _ScriptAdapter(
+            (o, b, n) => _json('{"ok":true}', 200),
+          );
+        dio.interceptors.add(_BlackHoleInterceptor());
 
-      await expectLater(
-        dio.get<dynamic>('x').timeout(const Duration(seconds: 2)),
-        throwsA(isA<TimeoutException>()),
-      );
-    });
+        await expectLater(
+          dio.get<dynamic>('x').timeout(const Duration(seconds: 2)),
+          throwsA(isA<TimeoutException>()),
+        );
+      },
+    );
 
     test('a well-behaved request interceptor always forwards', () async {
       final adapter = _ScriptAdapter((o, b, n) => _json('{"ok":true}', 200));
       final dio = _prodDio()..httpClientAdapter = adapter;
       dio.interceptors.add(
-        InterceptorsWrapper(onRequest: (o, h) {
-          o.headers['X-Test'] = '1';
-          h.next(o);
-        }),
+        InterceptorsWrapper(
+          onRequest: (o, h) {
+            o.headers['X-Test'] = '1';
+            h.next(o);
+          },
+        ),
       );
-      final res =
-          await dio.get<dynamic>('x').timeout(const Duration(seconds: 3));
+      final res = await dio
+          .get<dynamic>('x')
+          .timeout(const Duration(seconds: 3));
       expect(res.statusCode, 200);
       expect(adapter.seen.single.headers['X-Test'], '1');
     });

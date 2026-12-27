@@ -35,13 +35,13 @@ class PaginationMeta extends Equatable {
 
   /// Sensible empty value used by [PaginatedData.initial].
   const PaginationMeta.empty()
-      : totalItems = 0,
-        countItems = 0,
-        perPage = 10,
-        totalPages = 1,
-        currentPage = 1,
-        nextPageUrl = null,
-        prevPageUrl = null;
+    : totalItems = 0,
+      countItems = 0,
+      perPage = 10,
+      totalPages = 1,
+      currentPage = 1,
+      nextPageUrl = null,
+      prevPageUrl = null;
 
   factory PaginationMeta.fromJson(Map<String, dynamic> json) {
     final totalItems = _pInt(json['total_items'] ?? json['total']);
@@ -61,30 +61,29 @@ class PaginationMeta extends Equatable {
       currentPage: currentPage <= 0 ? 1 : currentPage,
       nextPageUrl: json['next_page_url']?.toString(),
       // Some PHP APIs ship the typo 'perv_page_url' — accept both.
-      prevPageUrl: json['prev_page_url']?.toString() ??
+      prevPageUrl:
+          json['prev_page_url']?.toString() ??
           json['perv_page_url']?.toString(),
     );
   }
 
   // ── Sugar ─────────────────────────────────────────────────────────
 
-  bool get hasNextPage =>
-      nextPageUrl != null && nextPageUrl!.isNotEmpty;
-  bool get hasPrevPage =>
-      prevPageUrl != null && prevPageUrl!.isNotEmpty;
+  bool get hasNextPage => nextPageUrl != null && nextPageUrl!.isNotEmpty;
+  bool get hasPrevPage => prevPageUrl != null && prevPageUrl!.isNotEmpty;
   bool get isLastPage => currentPage >= totalPages;
   bool get isFirstPage => currentPage == 1;
 
   @override
   List<Object?> get props => [
-        totalItems,
-        countItems,
-        perPage,
-        totalPages,
-        currentPage,
-        nextPageUrl,
-        prevPageUrl,
-      ];
+    totalItems,
+    countItems,
+    perPage,
+    totalPages,
+    currentPage,
+    nextPageUrl,
+    prevPageUrl,
+  ];
 
   // ── Helpers ───────────────────────────────────────────────────────
 

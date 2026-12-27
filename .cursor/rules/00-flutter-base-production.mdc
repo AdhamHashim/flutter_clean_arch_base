@@ -1,0 +1,8 @@
+---
+description: Authoritative rules for this repository. Apply before every task.
+alwaysApply: true
+---
+
+Read `AGENTS.md` in full and follow it, including every file it lists under
+"Rules to load before any work". It is the one source for Claude, Codex and
+Cursor; do not add rules here.

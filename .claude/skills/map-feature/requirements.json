@@ -1,0 +1,100 @@
+{
+ "requirements": [
+  {
+   "id": "M01-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Neighbouring items cluster and split with zoom"
+  },
+  {
+   "id": "M01-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Clustering runs in a background isolate and returns the same result"
+  },
+  {
+   "id": "M01-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Off-screen items are culled; antimeridian and poles are safe"
+  },
+  {
+   "id": "M02-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Each pin kind paints at its own size with the right anchor in AR and EN"
+  },
+  {
+   "id": "M02-02",
+   "when": "core",
+   "verify": "test",
+   "text": "A pin is painted once per look and the cache is bounded"
+  },
+  {
+   "id": "M02-03",
+   "when": "core",
+   "verify": "test",
+   "text": "A broken picture still gives a pin and is retried"
+  },
+  {
+   "id": "M03-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Moving the camera reclusters and the card follows its pin"
+  },
+  {
+   "id": "M03-02",
+   "when": "core",
+   "verify": "test",
+   "text": "A slow older pass or selection never overwrites a newer one"
+  },
+  {
+   "id": "M03-03",
+   "when": "core",
+   "verify": "test",
+   "text": "The selection survives a refreshed list"
+  },
+  {
+   "id": "M03-04",
+   "when": "core",
+   "verify": "test",
+   "text": "A cluster tap zooms to its members, or lists items on one spot"
+  },
+  {
+   "id": "M03-05",
+   "when": "core",
+   "verify": "test",
+   "text": "The camera fits once, after the map has a size"
+  },
+  {
+   "id": "M03-06",
+   "when": "core",
+   "verify": "test",
+   "text": "Items without real coordinates are left out"
+  },
+  {
+   "id": "M04-01",
+   "when": "core",
+   "verify": "real",
+   "text": "Real map on Android"
+  },
+  {
+   "id": "M04-02",
+   "when": "core",
+   "verify": "real",
+   "text": "Real map on iOS"
+  },
+  {
+   "id": "M04-03",
+   "when": "core",
+   "verify": "real",
+   "text": "200 or more items stay smooth in profile mode"
+  },
+  {
+   "id": "M04-04",
+   "when": "core",
+   "verify": "device",
+   "text": "Arabic and dark theme look right"
+  }
+ ]
+}

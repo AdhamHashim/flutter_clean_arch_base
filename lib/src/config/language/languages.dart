@@ -1,7 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
-
-import '../../core/navigation/navigator.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum Languages {
   english(Locale('en'), 'English', "en"),
@@ -11,11 +9,7 @@ enum Languages {
   final Locale locale;
   final String languageCode;
 
-  const Languages(
-    this.locale,
-    this.title,
-    this.languageCode,
-  );
+  const Languages(this.locale, this.title, this.languageCode);
 
   static List<Locale> get supportLocales =>
       Languages.values.map((e) => e.locale).toList();
@@ -23,12 +17,14 @@ enum Languages {
   static List<String> get titles =>
       Languages.values.map((e) => e.title).toList();
 
-  static void setLocale(Languages lang) {
-    Go.navigatorKey.currentContext!.setLocale(lang.locale);
-  }
-
-  static void setLocaleWithContext(BuildContext context, Languages lang) {
-    context.setLocale(lang.locale);
+  /// Changes language using the mounted UI context so localization state is
+  /// never retained globally or resolved from a navigation singleton.
+  static Future<void> setLocaleWithContext(
+    BuildContext context,
+    Languages lang,
+  ) async {
+    Intl.defaultLocale = lang.languageCode;
+    await context.setLocale(lang.locale);
   }
 
   static String getLanguageCode(Languages language) {
@@ -36,9 +32,18 @@ enum Languages {
   }
 
   static Languages get currentLanguage {
-    final currentLocale =
-        EasyLocalization.of(Go.navigatorKey.currentContext!)!.locale;
-    return Languages.values
-        .firstWhere((element) => element.locale == currentLocale);
+    final code = Intl.getCurrentLocale().split(RegExp('[-_]')).first;
+    return Languages.values.firstWhere(
+      (language) => language.languageCode == code,
+      orElse: () => Languages.arabic,
+    );
+  }
+
+  static Languages of(BuildContext context) {
+    final locale = context.locale;
+    return Languages.values.firstWhere(
+      (language) => language.languageCode == locale.languageCode,
+      orElse: () => Languages.arabic,
+    );
   }
 }

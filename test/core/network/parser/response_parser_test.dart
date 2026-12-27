@@ -1,13 +1,13 @@
-import 'package:clean_arch_base/src/core/network/error/failures.dart';
-import 'package:clean_arch_base/src/core/network/parser/response_parser.dart';
+import 'package:flutter_base/src/core/network/error/failures.dart';
+import 'package:flutter_base/src/core/network/parser/response_parser.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Response<dynamic> _res(dynamic data, int code) => Response<dynamic>(
-      requestOptions: RequestOptions(path: '/x'),
-      data: data,
-      statusCode: code,
-    );
+  requestOptions: RequestOptions(path: '/x'),
+  data: data,
+  statusCode: code,
+);
 
 dynamic _identity(dynamic json) => json;
 
@@ -15,7 +15,10 @@ void main() {
   group('ResponseParser.parse', () {
     test('HTTP 200 success envelope -> Right', () {
       final result = ResponseParser.parse<dynamic>(
-        _res({'status': 'success', 'data': {'a': 1}}, 200),
+        _res({
+          'status': 'success',
+          'data': {'a': 1},
+        }, 200),
         _identity,
       );
       expect(result.isRight(), true);
@@ -43,6 +46,45 @@ void main() {
         _identity,
       );
       expect(result.isLeft(), true);
+    });
+
+    test(
+      'a resource whose own status field is "error" is data, not a failure',
+      () {
+        final result = ResponseParser.parse<dynamic>(
+          _res({'id': 7, 'status': 'error', 'retries': 3}, 200),
+          _identity,
+        );
+        expect(result.isRight(), true);
+      },
+    );
+
+    test('a bare failure envelope with only a message is still a failure', () {
+      final result = ResponseParser.parse<dynamic>(
+        _res({'status': 'fail', 'message': 'nope'}, 200),
+        _identity,
+      );
+      expect(result.isLeft(), true);
+    });
+
+    test('an HTML page maps to ParseFailure without leaking the query', () {
+      final result = ResponseParser.parse<dynamic>(
+        Response<dynamic>(
+          requestOptions: RequestOptions(
+            path: 'https://api.test/orders/5?token=SECRET&phone=0501234567',
+          ),
+          data: '<!doctype html><html><body>Login</body></html>',
+          statusCode: 200,
+        ),
+        _identity,
+      );
+      result.fold((f) {
+        expect(f, isA<ParseFailure>());
+        expect(f.technical, contains('api.test/orders/5'));
+        expect(f.technical, isNot(contains('SECRET')));
+        expect(f.technical, isNot(contains('0501234567')));
+        expect(f.toString(), isNot(contains('SECRET')));
+      }, (_) => fail('expected Left'));
     });
 
     test('status:fail with code 422 maps to ValidationFailure', () {

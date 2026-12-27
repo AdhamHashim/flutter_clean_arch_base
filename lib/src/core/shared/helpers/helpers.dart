@@ -1,28 +1,12 @@
-import 'dart:io';
-import 'package:awesome_notifications_fcm/awesome_notifications_fcm.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../../../config/language/languages.dart';
 import '../../../config/res/config_imports.dart';
-import '../../widgets/custom_loading.dart';
-import 'cache_service.dart' show SecureStorage;
 
+/// Status bar colour, sharing, device type and Saudi phone normalising.
 class Helpers {
-  static const String _fcmTokenCacheKey = 'cached_fcm_token';
-
-  /// Returns the FCM token. Reads the cached value first (written whenever
-  /// awesome_notifications_fcm fires [myFcmTokenHandle]), falling back to a
-  /// live request so cold-start auth flows always have a token.
-  static Future<String> getFcmToken() async {
-    final cached = await SecureStorage.read(_fcmTokenCacheKey);
-    if (cached != null && cached.isNotEmpty) return cached;
-    final fresh = await AwesomeNotificationsFcm().requestFirebaseAppToken();
-    if (fresh.isNotEmpty) {
-      await SecureStorage.write(_fcmTokenCacheKey, fresh);
-    }
-    return fresh;
-  }
-
   static void changeStatusbarColor({
     required Color statusBarColor,
     Brightness? statusBarIconBrightness,
@@ -36,20 +20,14 @@ class Helpers {
     );
   }
 
-  static void shareApp(String url) {
-    CustomLoading.showFullScreenLoading();
+  /// Starts the platform share flow and lets the caller own any loading UI.
+  static Future<ShareResult> shareApp(String url) {
     final ShareParams params = ShareParams(uri: Uri.parse(url));
-    SharePlus.instance.share(params).whenComplete(() {
-      CustomLoading.hideFullScreenLoading();
-    });
+    return SharePlus.instance.share(params);
   }
 
   static String getDeviceType() {
-    if (Platform.isIOS) {
-      return 'ios';
-    } else {
-      return 'android';
-    }
+    return defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
   }
 
   /// Normalizes a Saudi mobile number to the canonical `9665XXXXXXXX` form.

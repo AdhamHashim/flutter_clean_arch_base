@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -14,6 +14,11 @@ import '../../../../state/paginated/paginated_state.dart';
 import '../../text_fields/default_text_field.dart';
 import 'dropdown_layout.dart';
 import 'widgets/widgets.dart';
+
+part 'app_dropdown_trigger.dart';
+part 'app_dropdown_sheets.dart';
+part 'app_dropdown_sheet_lists.dart';
+part 'app_dropdown_sheet_parts.dart';
 
 /// Production-grade dropdown supporting:
 ///   - single & multi-select modes (toggled via [isMultiSelect])
@@ -43,7 +48,7 @@ class AppDropdown<T> extends StatefulWidget {
   const AppDropdown({
     super.key,
     required this.onChanged,
-    List<T> items = const [],
+    this.items = const [],
     required this.itemAsString,
     this.value,
     this.hint,
@@ -71,13 +76,15 @@ class AppDropdown<T> extends StatefulWidget {
     // State flags
     this.isFailer = false,
     this.isLoading = false,
+    this.onRetry,
     this.readonly = false,
+    this.itemId,
     // Multi-select
     this.isMultiSelect = false,
     this.selectedValues,
     this.onMultiChanged,
     this.maxSelectableItems,
-    this.selectAllText = 'Select All',
+    this.selectAllText,
     this.showSelectAll = false,
     // Custom header message
     this.showCustomHeaderMessage = false,
@@ -86,15 +93,16 @@ class AppDropdown<T> extends StatefulWidget {
     this.paginatedCubit,
     this.paginationFilterKey,
     this.loadMoreThreshold = 0.85,
-  })  : _items = items,
-        assert(
-          !isMultiSelect ||
-              (selectedValues != null && onMultiChanged != null),
-          'selectedValues and onMultiChanged must be provided when isMultiSelect is true',
-        );
+    this.semanticLabel,
+    this.focusNode,
+    this.autofocus = false,
+  }) : assert(
+         !isMultiSelect || (selectedValues != null && onMultiChanged != null),
+         'selectedValues and onMultiChanged must be provided when isMultiSelect is true',
+       );
 
   // ── Public API ───────────────────────────────────────────────────
-  final List<T> _items;
+  final List<T> items;
   final T? value;
   final String? hint;
   final String? label;
@@ -126,7 +134,11 @@ class AppDropdown<T> extends StatefulWidget {
   // State flags (ignored when [paginatedCubit] is set)
   final bool isFailer;
   final bool isLoading;
+  final VoidCallback? onRetry;
   final bool readonly;
+
+  /// Stable identity for DTOs/entities that do not implement value equality.
+  final Object? Function(T item)? itemId;
 
   // Multi-select
   final bool isMultiSelect;
@@ -152,6 +164,9 @@ class AppDropdown<T> extends StatefulWidget {
 
   /// Fraction of list scroll extent at which the next page loads (0–1).
   final double loadMoreThreshold;
+  final String? semanticLabel;
+  final FocusNode? focusNode;
+  final bool autofocus;
 
   @override
   State<AppDropdown<T>> createState() => _AppDropdownState<T>();
@@ -163,13 +178,12 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
   late final ValueNotifier<T?> _singleSelectedNotifier;
   late final ValueNotifier<List<T>> _multiSelectedNotifier;
 
-  /// Used in static mode — filtered from [AppDropdown._items].
+  /// Used in static mode — filtered from [AppDropdown.items].
   late final ValueNotifier<List<T>> _filteredItemsNotifier;
 
-  /// Used in paginated mode — filtered from [PaginatedAsyncCubit.state.data.items].
-  late final ValueNotifier<List<T>> _paginatedFilteredItemsNotifier;
-
   final TextEditingController _searchController = TextEditingController();
+  bool _sheetOpen = false;
+  bool _confirmationPending = false;
 
   // ════════════════════════════════════════════════════════════════
   // Lifecycle
@@ -179,12 +193,10 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
   void initState() {
     super.initState();
     _singleSelectedNotifier = ValueNotifier<T?>(widget.value);
-    _multiSelectedNotifier =
-        ValueNotifier<List<T>>(widget.selectedValues ?? []);
-    _filteredItemsNotifier = ValueNotifier<List<T>>(widget._items);
-    _paginatedFilteredItemsNotifier = ValueNotifier<List<T>>(
-      widget.paginatedCubit?.state.data.items ?? [],
+    _multiSelectedNotifier = ValueNotifier<List<T>>(
+      widget.selectedValues ?? [],
     );
+    _filteredItemsNotifier = ValueNotifier<List<T>>(widget.items);
     _searchController.addListener(_onSearchChanged);
   }
 
@@ -197,8 +209,8 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
     if (widget.selectedValues != oldWidget.selectedValues) {
       _multiSelectedNotifier.value = widget.selectedValues ?? [];
     }
-    if (widget._items != oldWidget._items) {
-      _filteredItemsNotifier.value = widget._items;
+    if (widget.items != oldWidget.items) {
+      _filteredItemsNotifier.value = widget.items;
       _searchController.clear();
     }
   }
@@ -208,7 +220,6 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
     _singleSelectedNotifier.dispose();
     _multiSelectedNotifier.dispose();
     _filteredItemsNotifier.dispose();
-    _paginatedFilteredItemsNotifier.dispose();
     _searchController
       ..removeListener(_onSearchChanged)
       ..dispose();
@@ -220,26 +231,71 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
   // ════════════════════════════════════════════════════════════════
 
   void _onSearchChanged() {
+    // Paginated mode filters while building (see [_filterLoaded]); only the
+    // static list keeps a filtered copy.
+    if (widget.paginatedCubit != null) return;
     final q = _searchController.text.toLowerCase();
-    if (widget.paginatedCubit != null) {
-      _syncPaginatedFilter(widget.paginatedCubit!.state.data.items);
-    } else {
-      _filteredItemsNotifier.value = q.isEmpty
-          ? widget._items
-          : widget._items
+    _filteredItemsNotifier.value = q.isEmpty
+        ? widget.items
+        : widget.items
               .where((e) => widget.itemAsString(e).toLowerCase().contains(q))
               .toList();
-    }
   }
 
-  /// Re-applies the current search query against freshly loaded pages.
-  void _syncPaginatedFilter(List<T> loadedItems) {
+  /// Applies the current search query to the pages loaded so far.
+  ///
+  /// Computed from the cubit state while building rather than copied into a
+  /// notifier from a listener: a listener only sees *changes*, so a page that
+  /// finished loading before the sheet's first frame (a fast or cached
+  /// response) would never have reached it and the sheet would stay empty.
+  List<T> _filterLoaded(List<T> loadedItems) {
     final q = _searchController.text.toLowerCase();
-    _paginatedFilteredItemsNotifier.value = q.isEmpty
+    return q.isEmpty
         ? loadedItems
         : loadedItems
-            .where((e) => widget.itemAsString(e).toLowerCase().contains(q))
-            .toList();
+              .where((e) => widget.itemAsString(e).toLowerCase().contains(q))
+              .toList();
+  }
+
+  void _attachPaginationListener(
+    ScrollController controller,
+    PaginatedAsyncCubit<T> cubit,
+  ) {
+    controller.addListener(() {
+      if (!controller.hasClients) return;
+      final max = controller.position.maxScrollExtent;
+      if (max > 0 &&
+          controller.offset >= max * widget.loadMoreThreshold &&
+          cubit.canLoadMore) {
+        cubit.loadMore();
+      }
+    });
+  }
+
+  /// A page that does not fill the sheet cannot scroll, so the scroll listener
+  /// never fires and the remaining pages would never load. Keep loading while
+  /// the list is shorter than the sheet. Not while searching: the search runs
+  /// over the loaded pages only, and fetching every page to look for a rare
+  /// term would be an unbounded number of requests.
+  void _fillShortList(
+    ScrollController controller,
+    PaginatedAsyncCubit<T> cubit,
+    PaginatedState<T> state,
+  ) {
+    if (!state.status.isSuccess ||
+        _searchController.text.isNotEmpty ||
+        !cubit.canLoadMore) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !controller.hasClients) return;
+      if (controller.position.maxScrollExtent > 0) return;
+      if (_searchController.text.isEmpty &&
+          cubit.state.status.isSuccess &&
+          cubit.canLoadMore) {
+        cubit.loadMore();
+      }
+    });
   }
 
   /// Dynamic sheet height — sized to content, capped at [maxHeight]
@@ -251,26 +307,30 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
     final available = screen - keyboard;
 
     final double headerH = widget.showHeader ? DropdownLayout.headerHeight : 0;
-    final double customH = widget.showCustomHeaderMessage &&
-            widget.customHeaderMessage != null
+    final double customH =
+        widget.showCustomHeaderMessage && widget.customHeaderMessage != null
         ? DropdownLayout.customHeaderHeight
         : 0;
-    final double searchH =
-        widget.showSearchBox ? DropdownLayout.searchBoxHeight : 0;
+    final double searchH = widget.showSearchBox
+        ? DropdownLayout.searchBoxHeight
+        : 0;
     final double itemH = widget.itemHeight + DropdownLayout.itemExtraSpacing;
     final double itemsTotal = itemCount * itemH;
 
-    final double content = DropdownLayout.topHandleAndPadding +
+    final double content =
+        DropdownLayout.topHandleAndPadding +
         headerH +
         customH +
         searchH +
         itemsTotal +
         DropdownLayout.confirmButtonHeight;
 
-    final double maxAllowed = widget.maxHeight ??
-        (screen * DropdownLayout.sheetMaxHeightFactor);
-    final double clamped =
-        content.clamp(widget.minBottomSheetHeight, maxAllowed);
+    final double maxAllowed =
+        widget.maxHeight ?? (screen * DropdownLayout.sheetMaxHeightFactor);
+    final double clamped = content.clamp(
+      widget.minBottomSheetHeight,
+      maxAllowed,
+    );
 
     return clamped > available ? available : clamped;
   }
@@ -282,51 +342,13 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
     return value == null;
   }
 
-  String _getDisplayText(
-    dynamic value, {
-    bool isLoading = false,
-    bool isFailer = false,
-  }) {
-    if (isLoading) return LocaleKeys.loading;
-    if (isFailer) return LocaleKeys.exceptionError;
-
-    if (widget.isMultiSelect) {
-      final selected = value as List<T>? ?? [];
-      if (selected.isEmpty) return widget.hint ?? LocaleKeys.selectAnOption;
-      return selected.map(widget.itemAsString).join(', ');
-    }
-
-    if (value == null) return widget.hint ?? LocaleKeys.selectAnOption;
-    return widget.itemAsString(value);
+  bool _sameItem(T first, T second) {
+    final id = widget.itemId;
+    return id == null ? first == second : id(first) == id(second);
   }
 
-  Widget _buildSuffix({bool isLoading = false, bool isFailer = false}) {
-    if (isLoading) {
-      return SizedBox(
-        width: DropdownLayout.selectionWidgetSize.w,
-        height: DropdownLayout.selectionWidgetSize.h,
-        child: const CircularProgressIndicator(
-          strokeWidth: DropdownLayout.loadingIndicatorStroke,
-          color: AppColors.primary,
-        ),
-      );
-    }
-    if (isFailer) {
-      return Icon(
-        Icons.error_outline,
-        color: AppColors.error,
-        size: DropdownLayout.errorIconSize.h,
-      );
-    }
-    if (widget.readonly) return const SizedBox.shrink();
-
-    return AppAssets.svg.baseSvg.arrowDown.svg(
-      colorFilter: ColorFilter.mode(
-        widget.suffixIconColor ?? AppColors.black,
-        BlendMode.srcIn,
-      ),
-    );
-  }
+  bool _containsItem(List<T> values, T item) =>
+      values.any((value) => _sameItem(value, item));
 
   // ════════════════════════════════════════════════════════════════
   // Build
@@ -355,685 +377,10 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
             }
             return widget.validator!(value);
           },
-          builder: (state) => _buildFieldChrome(context, state, value),
+          builder: (state) =>
+              _FieldChrome<T>(owner: this, state: state, value: value),
         );
       },
-    );
-  }
-
-  Widget _buildFieldChrome(
-    BuildContext context,
-    FormFieldState<dynamic> state,
-    dynamic value,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (widget.label != null) ...[
-          _buildLabel(context),
-          SizedBox(height: AppSize.sH6),
-        ],
-        // When a paginated cubit is attached, react to its loading/error
-        // state so the trigger shows a spinner / error icon automatically.
-        if (widget.paginatedCubit != null)
-          BlocBuilder<PaginatedAsyncCubit<T>, PaginatedState<T>>(
-            bloc: widget.paginatedCubit,
-            buildWhen: (prev, curr) => prev.status != curr.status,
-            builder: (ctx, pState) => _buildTrigger(
-              context,
-              state,
-              value,
-              overrideIsLoading: pState.isFirstLoad,
-              overrideIsFailer: pState.isInitialError,
-            ),
-          )
-        else
-          _buildTrigger(context, state, value),
-        if (state.hasError && state.errorText != null)
-          Padding(
-            padding: EdgeInsetsDirectional.only(
-              top: DropdownLayout.errorTopGap.h,
-              start: DropdownLayout.errorStartGap.w,
-            ),
-            child: Text(
-              state.errorText!,
-              style: context.textStyle.s12.regular.setColor(AppColors.error),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildLabel(BuildContext context) {
-    return RichText(
-      text: TextSpan(
-        children: [
-          TextSpan(
-            text: widget.label,
-            style: widget.labelTextStyle ??
-                context.textStyle.s14.regular.setBlackColor,
-          ),
-          if (widget.isOptional)
-            TextSpan(
-              text: ' (${LocaleKeys.optional})',
-              style: context.textStyle.s12.regular.setHintColor,
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTrigger(
-    BuildContext context,
-    FormFieldState<dynamic> state,
-    dynamic value, {
-    bool overrideIsLoading = false,
-    bool overrideIsFailer = false,
-  }) {
-    final effectiveIsLoading = overrideIsLoading || widget.isLoading;
-    final effectiveIsFailer = overrideIsFailer || widget.isFailer;
-    final borderRadius = widget.borderRadius ??
-        BorderRadius.circular(DropdownLayout.fieldBorderRadius.r);
-    return Container(
-      height: widget.height,
-      decoration: BoxDecoration(
-        borderRadius: borderRadius,
-        border: state.hasError
-            ? Border.all(
-                width: 0.5,
-                color: AppColors.error.withValues(alpha: 0.65),
-              )
-            : null,
-      ),
-      child: GestureDetector(
-        onTap: widget.readonly ? null : () => _openSheet(state),
-        child: Container(
-          padding: widget.contentPadding ?? EdgeInsets.all(AppPadding.pH12),
-          decoration: BoxDecoration(
-            color: widget.readonly
-                ? AppColors.grey2.withValues(alpha: 0.3)
-                : widget.fillColor ?? AppColors.white,
-            borderRadius: borderRadius,
-            border: Border.all(
-              color: state.hasError
-                  ? AppColors.error
-                  : (widget.isBordered
-                      ? AppColors.border
-                      : Colors.transparent),
-              width: state.hasError ? 1.0 : 0.5,
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _getDisplayText(
-                    value,
-                    isLoading: effectiveIsLoading,
-                    isFailer: effectiveIsFailer,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  style: widget.style ??
-                      (_isValueEmpty(value)
-                          ? (widget.hintTextStyle ??
-                              context.textStyle.s12.regular.setHintColor)
-                          : context.textStyle.s14.regular.setColor(
-                              widget.readonly
-                                  ? AppColors.grey1
-                                  : AppColors.black,
-                            )),
-                ),
-              ),
-              _buildSuffix(
-                isLoading: effectiveIsLoading,
-                isFailer: effectiveIsFailer,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ════════════════════════════════════════════════════════════════
-  // Open sheet (dispatch to single- or multi-select)
-  // ════════════════════════════════════════════════════════════════
-
-  Future<void> _openSheet(FormFieldState<dynamic> state) async {
-    if (widget.isMultiSelect) {
-      final result = await _showMultiSelectSheet(_multiSelectedNotifier.value);
-      if (result != null) {
-        _multiSelectedNotifier.value = result;
-        widget.onMultiChanged?.call(result);
-        state
-          ..didChange(result)
-          ..validate();
-      }
-    } else {
-      final result =
-          await _showSingleSelectSheet(_singleSelectedNotifier.value);
-      if (result != null) {
-        _singleSelectedNotifier.value = result;
-        widget.onChanged?.call(result);
-        state
-          ..didChange(result)
-          ..validate();
-      }
-    }
-  }
-
-  // ════════════════════════════════════════════════════════════════
-  // Single-select sheet
-  // ════════════════════════════════════════════════════════════════
-
-  Future<T?> _showSingleSelectSheet(T? current) async {
-    if (widget.readonly) return null;
-
-    _searchController.clear();
-    _singleSelectedNotifier.value = current;
-
-    // ── Paginated path ────────────────────────────────────────────
-    if (widget.paginatedCubit != null) {
-      final cubit = widget.paginatedCubit!;
-      _paginatedFilteredItemsNotifier.value = cubit.state.data.items;
-      // Fetch is started before the sheet opens so the cubit is already
-      // in loading state when the BlocConsumer first builds.
-      cubit.fetchInitialData(filterKey: widget.paginationFilterKey);
-
-      final scrollCtrl = ScrollController();
-      try {
-        return await showModalBottomSheet<T>(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (sheetCtx) => Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
-            ),
-            child: DropdownSheetContainer(
-              height: MediaQuery.of(sheetCtx).size.height *
-                  DropdownLayout.sheetMaxHeightFactor,
-              child: Column(
-                children: [
-                  const DropdownDragHandle(),
-                  if (widget.showHeader)
-                    DropdownSheetHeader(
-                      title: widget.label ?? LocaleKeys.selectAnOption,
-                      titleStyle: widget.labelTextStyle,
-                    ),
-                  Expanded(
-                    child: _buildPaginatedSingleSelectSheet(
-                      sheetCtx,
-                      cubit,
-                      scrollCtrl,
-                    ),
-                  ),
-                  ValueListenableBuilder<T?>(
-                    valueListenable: _singleSelectedNotifier,
-                    builder: (_, selected, _) => DropdownConfirmButton(
-                      label: LocaleKeys.confirm,
-                      enabled: selected != null,
-                      onPressed: () => Navigator.pop(sheetCtx, selected),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      } finally {
-        scrollCtrl.dispose();
-      }
-    }
-
-    // ── Static path ───────────────────────────────────────────────
-    if (widget.isLoading || widget.isFailer) return null;
-    _filteredItemsNotifier.value = widget._items;
-
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetCtx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
-        ),
-        child: ValueListenableBuilder<List<T>>(
-          valueListenable: _filteredItemsNotifier,
-          builder: (_, filteredItems, _) => DropdownSheetContainer(
-            height: _calculateSheetHeight(sheetCtx, filteredItems.length),
-            child: Column(
-              children: [
-                const DropdownDragHandle(),
-                if (widget.showHeader)
-                  DropdownSheetHeader(
-                    title: widget.label ?? LocaleKeys.selectAnOption,
-                    titleStyle: widget.labelTextStyle,
-                  ),
-                if (widget.showSearchBox) _buildSearchBox(),
-                Expanded(child: _buildSingleSelectList(filteredItems)),
-                ValueListenableBuilder<T?>(
-                  valueListenable: _singleSelectedNotifier,
-                  builder: (_, selected, _) => DropdownConfirmButton(
-                    label: LocaleKeys.confirm,
-                    enabled: selected != null,
-                    onPressed: () => Navigator.pop(sheetCtx, selected),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ════════════════════════════════════════════════════════════════
-  // Multi-select sheet
-  // ════════════════════════════════════════════════════════════════
-
-  Future<List<T>?> _showMultiSelectSheet(List<T> current) async {
-    if (widget.readonly) return null;
-
-    _searchController.clear();
-    _multiSelectedNotifier.value = List<T>.from(current);
-
-    // ── Paginated path ────────────────────────────────────────────
-    if (widget.paginatedCubit != null) {
-      final cubit = widget.paginatedCubit!;
-      _paginatedFilteredItemsNotifier.value = cubit.state.data.items;
-      cubit.fetchInitialData(filterKey: widget.paginationFilterKey);
-
-      final scrollCtrl = ScrollController();
-      try {
-        return await showModalBottomSheet<List<T>>(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (sheetCtx) => Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
-            ),
-            child: DropdownSheetContainer(
-              height: MediaQuery.of(sheetCtx).size.height *
-                  DropdownLayout.sheetMaxHeightFactor,
-              child: Column(
-                children: [
-                  const DropdownDragHandle(),
-                  if (widget.showHeader)
-                    DropdownSheetHeader(
-                      title: widget.label ?? LocaleKeys.selectAnOption,
-                      titleStyle: widget.labelTextStyle,
-                      trailing: ValueListenableBuilder<List<T>>(
-                        valueListenable: _multiSelectedNotifier,
-                        builder: (_, selected, _) => Text(
-                          '${selected.length} ',
-                          style: context.textStyle.s14.regular.setHintColor,
-                        ),
-                      ),
-                    ),
-                  if (widget.showCustomHeaderMessage &&
-                      widget.customHeaderMessage != null)
-                    _buildCustomHeaderMessage(),
-                  Expanded(
-                    child: _buildPaginatedMultiSelectSheet(
-                      sheetCtx,
-                      cubit,
-                      scrollCtrl,
-                    ),
-                  ),
-                  ValueListenableBuilder<List<T>>(
-                    valueListenable: _multiSelectedNotifier,
-                    builder: (_, selected, _) => DropdownConfirmButton(
-                      label: '${LocaleKeys.confirm} (${selected.length})',
-                      enabled: true,
-                      onPressed: () => Navigator.pop(sheetCtx, selected),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      } finally {
-        scrollCtrl.dispose();
-      }
-    }
-
-    // ── Static path ───────────────────────────────────────────────
-    if (widget.isLoading || widget.isFailer) return null;
-    _filteredItemsNotifier.value = widget._items;
-
-    return showModalBottomSheet<List<T>>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetCtx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
-        ),
-        child: ValueListenableBuilder<List<T>>(
-          valueListenable: _filteredItemsNotifier,
-          builder: (_, filteredItems, _) {
-            final totalItems =
-                filteredItems.length + (widget.showSelectAll ? 1 : 0);
-            return DropdownSheetContainer(
-              height: _calculateSheetHeight(sheetCtx, totalItems),
-              child: Column(
-                children: [
-                  const DropdownDragHandle(),
-                  if (widget.showHeader)
-                    DropdownSheetHeader(
-                      title: widget.label ?? LocaleKeys.selectAnOption,
-                      titleStyle: widget.labelTextStyle,
-                      trailing: ValueListenableBuilder<List<T>>(
-                        valueListenable: _multiSelectedNotifier,
-                        builder: (_, selected, _) => Text(
-                          '${selected.length} ',
-                          style:
-                              context.textStyle.s14.regular.setHintColor,
-                        ),
-                      ),
-                    ),
-                  if (widget.showCustomHeaderMessage &&
-                      widget.customHeaderMessage != null)
-                    _buildCustomHeaderMessage(),
-                  if (widget.showSearchBox) _buildSearchBox(),
-                  Expanded(child: _buildMultiSelectList(filteredItems)),
-                  ValueListenableBuilder<List<T>>(
-                    valueListenable: _multiSelectedNotifier,
-                    builder: (_, selected, _) => DropdownConfirmButton(
-                      label: '${LocaleKeys.confirm} (${selected.length})',
-                      enabled: true,
-                      onPressed: () => Navigator.pop(sheetCtx, selected),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  // ════════════════════════════════════════════════════════════════
-  // Paginated sheet contents
-  // ════════════════════════════════════════════════════════════════
-
-  Widget _buildPaginatedSingleSelectSheet(
-    BuildContext modalContext,
-    PaginatedAsyncCubit<T> cubit,
-    ScrollController scrollCtrl,
-  ) {
-    scrollCtrl.addListener(() {
-      if (!scrollCtrl.hasClients) return;
-      final max = scrollCtrl.position.maxScrollExtent;
-      if (max <= 0) return;
-      if (scrollCtrl.offset >= max * widget.loadMoreThreshold &&
-          cubit.canLoadMore) {
-        cubit.loadMore();
-      }
-    });
-
-    return BlocConsumer<PaginatedAsyncCubit<T>, PaginatedState<T>>(
-      bloc: cubit,
-      listenWhen: (_, curr) => curr.status.isSuccess,
-      listener: (_, state) => _syncPaginatedFilter(state.data.items),
-      builder: (_, state) {
-        if (state.isFirstLoad) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        return Column(
-          children: [
-            if (widget.showSearchBox) _buildSearchBox(),
-            Expanded(
-              child: ValueListenableBuilder<List<T>>(
-                valueListenable: _paginatedFilteredItemsNotifier,
-                builder: (_, filtered, _) => _buildSingleSelectList(
-                  filtered,
-                  scrollController: scrollCtrl,
-                  isLoadingMore: state.isLoadingMore,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildPaginatedMultiSelectSheet(
-    BuildContext modalContext,
-    PaginatedAsyncCubit<T> cubit,
-    ScrollController scrollCtrl,
-  ) {
-    scrollCtrl.addListener(() {
-      if (!scrollCtrl.hasClients) return;
-      final max = scrollCtrl.position.maxScrollExtent;
-      if (max <= 0) return;
-      if (scrollCtrl.offset >= max * widget.loadMoreThreshold &&
-          cubit.canLoadMore) {
-        cubit.loadMore();
-      }
-    });
-
-    return BlocConsumer<PaginatedAsyncCubit<T>, PaginatedState<T>>(
-      bloc: cubit,
-      listenWhen: (_, curr) => curr.status.isSuccess,
-      listener: (_, state) => _syncPaginatedFilter(state.data.items),
-      builder: (_, state) {
-        if (state.isFirstLoad) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        return Column(
-          children: [
-            if (widget.showSearchBox) _buildSearchBox(),
-            Expanded(
-              child: ValueListenableBuilder<List<T>>(
-                valueListenable: _paginatedFilteredItemsNotifier,
-                builder: (_, filtered, _) => _buildMultiSelectList(
-                  filtered,
-                  scrollController: scrollCtrl,
-                  isLoadingMore: state.isLoadingMore,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  // ════════════════════════════════════════════════════════════════
-  // Sheet sub-widgets (kept inline so they share `widget._*` access)
-  // ════════════════════════════════════════════════════════════════
-
-  Widget _buildSearchBox() {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppPadding.pH16,
-        vertical: AppPadding.pH8,
-      ),
-      child: DefaultTextField(
-        title: LocaleKeys.search,
-        suffixIcon: AppAssets.svg.baseSvg.search.svg(),
-        controller: _searchController,
-        inputType: TextInputType.text,
-        action: TextInputAction.search,
-        validator: (value) => Validators.noValidate(value ?? ''),
-      ),
-    );
-  }
-
-  Widget _buildCustomHeaderMessage() {
-    return Container(
-      margin: EdgeInsets.symmetric(
-        horizontal: AppPadding.pH16,
-        vertical: AppPadding.pH8,
-      ),
-      padding: EdgeInsets.all(AppPadding.pH12),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8.r)),
-      child: Column(
-        children: [
-          Text(
-            widget.hint ?? '',
-            style: context.textStyle.s16.bold.setColor(AppColors.black),
-            textAlign: TextAlign.center,
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            widget.customHeaderMessage!,
-            style: context.textStyle.s12.regular.setColor(AppColors.hintText),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSingleSelectList(
-    List<T> items, {
-    ScrollController? scrollController,
-    bool isLoadingMore = false,
-  }) {
-    if (items.isEmpty && !isLoadingMore) return _buildEmptyState();
-    return ListView.separated(
-      controller: scrollController,
-      padding: EdgeInsets.symmetric(
-        horizontal: AppPadding.pH16,
-        vertical: 10.h,
-      ),
-      itemCount: items.length + (isLoadingMore ? 1 : 0),
-      separatorBuilder: (_, _) => SizedBox(height: 12.h),
-      itemBuilder: (_, i) {
-        if (isLoadingMore && i == items.length) {
-          return Padding(
-            padding: EdgeInsets.all(AppPadding.pH12),
-            child: const Center(child: CircularProgressIndicator()),
-          );
-        }
-        return ValueListenableBuilder<T?>(
-          valueListenable: _singleSelectedNotifier,
-          builder: (_, selected, _) {
-            final isSelected = items[i] == selected;
-            return DropdownItemTile(
-              label: widget.itemAsString(items[i]),
-              selected: isSelected,
-              itemHeight: widget.itemHeight,
-              onTap: () => _singleSelectedNotifier.value = items[i],
-              trailing: DropdownRadio(selected: isSelected),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildMultiSelectList(
-    List<T> items, {
-    ScrollController? scrollController,
-    bool isLoadingMore = false,
-  }) {
-    if (items.isEmpty &&
-        _searchController.text.isEmpty &&
-        !widget.showSelectAll &&
-        !isLoadingMore) {
-      return _buildEmptyState();
-    }
-    final extraCount = (widget.showSelectAll ? 1 : 0) + (isLoadingMore ? 1 : 0);
-    return ListView.separated(
-      controller: scrollController,
-      padding: EdgeInsets.symmetric(
-        horizontal: AppPadding.pH16,
-        vertical: 10.h,
-      ),
-      itemCount: items.length + extraCount,
-      separatorBuilder: (_, _) => SizedBox(height: 12.h),
-      itemBuilder: (_, i) {
-        if (widget.showSelectAll && i == 0) {
-          return _buildSelectAllTile(items);
-        }
-        final itemIndex = widget.showSelectAll ? i - 1 : i;
-        if (isLoadingMore && itemIndex == items.length) {
-          return Padding(
-            padding: EdgeInsets.all(AppPadding.pH12),
-            child: const Center(child: CircularProgressIndicator()),
-          );
-        }
-        if (itemIndex >= items.length) return const SizedBox.shrink();
-        return _buildMultiSelectItemTile(items[itemIndex]);
-      },
-    );
-  }
-
-  Widget _buildSelectAllTile(List<T> filteredItems) {
-    return ValueListenableBuilder<List<T>>(
-      valueListenable: _multiSelectedNotifier,
-      builder: (_, selected, _) {
-        final isAllSelected = filteredItems.isNotEmpty &&
-            filteredItems.every(selected.contains);
-
-        return DropdownItemTile(
-          label: widget.selectAllText ?? '',
-          selected: isAllSelected,
-          itemHeight: widget.itemHeight,
-          trailing: DropdownCheckbox(selected: isAllSelected),
-          onTap: () {
-            final next = List<T>.from(_multiSelectedNotifier.value);
-            if (isAllSelected) {
-              next.removeWhere(filteredItems.contains);
-            } else {
-              for (final item in filteredItems) {
-                if (next.contains(item)) continue;
-                if (widget.maxSelectableItems == null ||
-                    next.length < widget.maxSelectableItems!) {
-                  next.add(item);
-                }
-              }
-            }
-            _multiSelectedNotifier.value = next;
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildMultiSelectItemTile(T item) {
-    return ValueListenableBuilder<List<T>>(
-      valueListenable: _multiSelectedNotifier,
-      builder: (_, selected, _) {
-        final isSelected = selected.contains(item);
-        final canSelect = widget.maxSelectableItems == null ||
-            selected.length < widget.maxSelectableItems! ||
-            isSelected;
-        return DropdownItemTile(
-          label: widget.itemAsString(item),
-          selected: isSelected,
-          enabled: canSelect,
-          itemHeight: widget.itemHeight,
-          trailing: DropdownCheckbox(selected: isSelected),
-          onTap: () {
-            final next = List<T>.from(selected);
-            isSelected ? next.remove(item) : next.add(item);
-            _multiSelectedNotifier.value = next;
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: Text(
-        _searchController.text.isNotEmpty
-            ? LocaleKeys.noResultFound
-            : LocaleKeys.noOptionsFound,
-        style: context.textStyle.s14.regular.setHintColor,
-      ),
     );
   }
 }
-
-// `DropdownSheetContainer` moved to `widgets/dropdown_sheet_container.dart`.

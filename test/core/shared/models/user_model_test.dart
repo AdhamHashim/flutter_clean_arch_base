@@ -1,4 +1,4 @@
-import 'package:clean_arch_base/src/core/shared/models/user_model.dart';
+import 'package:flutter_base/src/core/shared/models/user_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -48,7 +48,10 @@ void main() {
     });
 
     test('coerces allowNotify from string and int', () {
-      expect(UserModel.fromJson(const {'allow_notify': 'true'}).allowNotify, true);
+      expect(
+        UserModel.fromJson(const {'allow_notify': 'true'}).allowNotify,
+        true,
+      );
       expect(UserModel.fromJson(const {'allow_notify': 1}).allowNotify, true);
       expect(UserModel.fromJson(const {'allow_notify': 0}).allowNotify, false);
     });

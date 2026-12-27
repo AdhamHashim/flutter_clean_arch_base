@@ -1,19 +1,21 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../config/res/config_imports.dart';
 
+/// Makes any custom control a validated form field.
 class CustomWidgetValidator<T> extends StatelessWidget {
   final T? initialValue;
   final FormFieldValidator<T> validator;
   final Widget? child;
   final Widget Function(FormFieldState<T> value) builder;
-  const CustomWidgetValidator(
-      {super.key,
-      this.initialValue,
-      required this.validator,
-      this.child,
-      required this.builder});
+  const CustomWidgetValidator({
+    super.key,
+    this.initialValue,
+    required this.validator,
+    this.child,
+    required this.builder,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +29,7 @@ class CustomWidgetValidator<T> extends StatelessWidget {
   }
 }
 
+/// The error line under a custom form control.
 class DefaultErrorBody extends StatelessWidget {
   final FormFieldState<Object?> value;
   final Widget child;
@@ -35,17 +38,17 @@ class DefaultErrorBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InputDecorator(
-        decoration: InputDecoration(
-          contentPadding:
-              value.hasError ? EdgeInsets.all(10.r) : EdgeInsets.zero,
-          errorText: value.errorText,
-          border: const OutlineInputBorder(borderSide: BorderSide.none),
-          errorBorder: UnderlineInputBorder(
-            borderSide: value.hasError
-                ? const BorderSide(color: AppColors.error)
-                : BorderSide.none,
-          ),
+      decoration: InputDecoration(
+        contentPadding: value.hasError ? EdgeInsets.all(10.r) : EdgeInsets.zero,
+        errorText: value.errorText,
+        border: const OutlineInputBorder(borderSide: BorderSide.none),
+        errorBorder: UnderlineInputBorder(
+          borderSide: value.hasError
+              ? const BorderSide(color: AppColors.error)
+              : BorderSide.none,
         ),
-        child: child);
+      ),
+      child: child,
+    );
   }
 }

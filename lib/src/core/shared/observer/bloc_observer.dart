@@ -17,7 +17,7 @@ class AppBlocObserver extends BlocObserver {
     super.onEvent(bloc, event);
 
     if (kDebugMode) {
-      log('onEvent -- ${bloc.runtimeType}, $event');
+      log('onEvent -- ${bloc.runtimeType}, ${event.runtimeType}');
     }
   }
 
@@ -25,7 +25,10 @@ class AppBlocObserver extends BlocObserver {
   void onChange(BlocBase bloc, Change change) {
     super.onChange(bloc, change);
     if (kDebugMode) {
-      log('onChange -- ${bloc.runtimeType}, $change');
+      log(
+        'onChange -- ${bloc.runtimeType}, '
+        '${change.currentState.runtimeType} -> ${change.nextState.runtimeType}',
+      );
     }
   }
 
@@ -33,14 +36,18 @@ class AppBlocObserver extends BlocObserver {
   void onTransition(Bloc bloc, Transition transition) {
     super.onTransition(bloc, transition);
     if (kDebugMode) {
-      log('onTransition -- ${bloc.runtimeType}, $transition');
+      log(
+        'onTransition -- ${bloc.runtimeType}, ${transition.event.runtimeType}, '
+        '${transition.currentState.runtimeType} -> '
+        '${transition.nextState.runtimeType}',
+      );
     }
   }
 
   @override
   void onError(BlocBase bloc, Object error, StackTrace stackTrace) {
     if (kDebugMode) {
-      log('onError -- ${bloc.runtimeType}, $error');
+      log('onError -- ${bloc.runtimeType}, ${error.runtimeType}');
     }
     super.onError(bloc, error, stackTrace);
   }

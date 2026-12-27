@@ -1,0 +1,616 @@
+{
+ "requirements": [
+  {
+   "id": "C01-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Shared engine and shared thread view; each chat type supplies only REST and realtime"
+  },
+  {
+   "id": "C01-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Text, image with caption, voice, reply and typing work in every chat type that the spec allows"
+  },
+  {
+   "id": "C02-01",
+   "when": "core",
+   "verify": "test",
+   "text": "ChatMessage fields and getters (isMine, serverKey, hasImage, isVoice, hasFile, isEmpty, canBeRepliedTo)"
+  },
+  {
+   "id": "C02-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Attachment kind is guessed from the extension when the API omits it"
+  },
+  {
+   "id": "C02-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Outgoing body carries clientMessageId; attachment fields only with an attachment"
+  },
+  {
+   "id": "C03-01",
+   "when": "core",
+   "verify": "test",
+   "text": "First page load; realtime opens without blocking it"
+  },
+  {
+   "id": "C03-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Older pages load near the top and until a short thread fills the screen, without duplicates"
+  },
+  {
+   "id": "C03-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Latest refresh merges, coalesces concurrent calls and restarts history on a gap"
+  },
+  {
+   "id": "C03-04",
+   "when": "core",
+   "verify": "test",
+   "text": "Optimistic send; sends are delivered in order"
+  },
+  {
+   "id": "C03-05",
+   "when": "core",
+   "verify": "test",
+   "text": "Failed send can be retried with the same clientMessageId, or discarded"
+  },
+  {
+   "id": "C03-06",
+   "when": "core",
+   "verify": "test",
+   "text": "REST and realtime copies of one message stay a single message"
+  },
+  {
+   "id": "C03-07",
+   "when": "core",
+   "verify": "test",
+   "text": "Mark read on open, on incoming (debounced), after send and after refresh; never in background"
+  },
+  {
+   "id": "C03-08",
+   "when": "core",
+   "verify": "test",
+   "text": "Peer read turns my ticks to read and the read mark never moves back"
+  },
+  {
+   "id": "C03-09",
+   "when": "core",
+   "verify": "test",
+   "text": "Typing throttle 3s, idle stop 4s, peer indicator timeout 8s"
+  },
+  {
+   "id": "C03-10",
+   "when": "core",
+   "verify": "test",
+   "text": "Background or full page covering the chat suspends realtime and polling; sheets and dialogs do not"
+  },
+  {
+   "id": "C03-11",
+   "when": "core",
+   "verify": "test",
+   "text": "Resume reopens realtime and catches up once"
+  },
+  {
+   "id": "C03-12",
+   "when": "core",
+   "verify": "test",
+   "text": "Fallback polling 20s backing off to 2min when realtime is offline or unavailable"
+  },
+  {
+   "id": "C03-13",
+   "when": "core",
+   "verify": "test",
+   "text": "Connection banners for reconnecting, offline and unavailable"
+  },
+  {
+   "id": "C04-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Channel is online only after a successful join, and rejoins after every reconnect"
+  },
+  {
+   "id": "C04-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Payload keys read case-insensitively and zone-less dates read as UTC"
+  },
+  {
+   "id": "C04-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Suspend leaves and stops; close disposes"
+  },
+  {
+   "id": "C04-04",
+   "when": "core",
+   "verify": "test",
+   "text": "Every backend event is bound, including ones that only hint a refresh"
+  },
+  {
+   "id": "C05-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Envelope and cursor pagination parsed, with peer last read id"
+  },
+  {
+   "id": "C05-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Every chat endpoint of this backend is wired and tested against its contract"
+  },
+  {
+   "id": "C05-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Image upload multipart, max 10MB; voice upload m4a with durationSeconds 1..300"
+  },
+  {
+   "id": "C05-04",
+   "when": "core",
+   "verify": "test",
+   "text": "Each request has its own cancel key; typed digits are sent unchanged"
+  },
+  {
+   "id": "C06-01",
+   "when": "core",
+   "verify": "device",
+   "text": "Chat colours are theme tokens from the project brand; read ticks stay #53BDEB"
+  },
+  {
+   "id": "C06-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Tap targets at least 48; times and durations are Latin digits, LTR, h:mm with localized AM/PM"
+  },
+  {
+   "id": "C07-01",
+   "when": "core",
+   "verify": "device",
+   "text": "Layout: header, connection banner, list, typing, jump button, reply bar, composer"
+  },
+  {
+   "id": "C07-02",
+   "when": "core",
+   "verify": "device",
+   "text": "Header with back, avatar, two-line title, subtitle and actions"
+  },
+  {
+   "id": "C08-01",
+   "when": "core",
+   "verify": "test",
+   "text": "My bubbles on the right and incoming on the left in Arabic and English; max 72% width"
+  },
+  {
+   "id": "C08-02",
+   "when": "core",
+   "verify": "device",
+   "text": "Bubble colours for mine, incoming and note; radius 12; text 13/600"
+  },
+  {
+   "id": "C08-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Same sender and minute group together with one time and tick"
+  },
+  {
+   "id": "C08-04",
+   "when": "core",
+   "verify": "test",
+   "text": "Time and ticks sit inside the bubble, on the last line when they fit"
+  },
+  {
+   "id": "C08-05",
+   "when": "core",
+   "verify": "test",
+   "text": "Ticks: sending clock, sent, read blue, failed"
+  },
+  {
+   "id": "C08-06",
+   "when": "core",
+   "verify": "test",
+   "text": "Failed row with retry and delete"
+  },
+  {
+   "id": "C08-07",
+   "when": "core",
+   "verify": "test",
+   "text": "Non-image files and broken images show a file chip that opens externally"
+  },
+  {
+   "id": "C08-08",
+   "when": "core",
+   "verify": "test",
+   "text": "Only http/https links are tappable, trailing punctuation excluded"
+  },
+  {
+   "id": "C08-09",
+   "when": "core",
+   "verify": "test",
+   "text": "One semantic label per bubble"
+  },
+  {
+   "id": "C09-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Attach sheet: camera or gallery, with permission and size errors"
+  },
+  {
+   "id": "C09-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Preview screen with zoom and caption; closing sends nothing"
+  },
+  {
+   "id": "C09-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Image and caption are one message"
+  },
+  {
+   "id": "C09-04",
+   "when": "core",
+   "verify": "device",
+   "text": "Image alone has no bubble and a time pill; framed with caption or reply; 4:3"
+  },
+  {
+   "id": "C09-05",
+   "when": "core",
+   "verify": "device",
+   "text": "Upload, loading and failure states on the photo"
+  },
+  {
+   "id": "C09-06",
+   "when": "core",
+   "verify": "test",
+   "text": "Full-screen viewer with sender, day and time, zoom and caption"
+  },
+  {
+   "id": "C10-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Swipe right to reply: 64 trigger, rubber band, flick, one light haptic, spring back"
+  },
+  {
+   "id": "C10-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Reply opens the keyboard and shows the reply bar"
+  },
+  {
+   "id": "C10-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Reply bar can be cancelled and tapping it jumps to the original"
+  },
+  {
+   "id": "C10-04",
+   "when": "core",
+   "verify": "test",
+   "text": "Quote in bubble shows name and preview for text, image, file and voice"
+  },
+  {
+   "id": "C10-05",
+   "when": "core",
+   "verify": "test",
+   "text": "Tapping a quote loads older pages, scrolls to the original and flashes it"
+  },
+  {
+   "id": "C10-06",
+   "when": "core",
+   "verify": "device",
+   "text": "Swipe motion and quote look match WhatsApp"
+  },
+  {
+   "id": "C11-01",
+   "when": "core",
+   "verify": "test",
+   "text": "AAC m4a 22050Hz 48kbps, 1s to 5min, auto send at the limit"
+  },
+  {
+   "id": "C11-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Hold 150ms records, release sends, short tap shows the hint"
+  },
+  {
+   "id": "C11-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Slide to start side 110px cancels; slide up 70px locks"
+  },
+  {
+   "id": "C11-04",
+   "when": "core",
+   "verify": "test",
+   "text": "Locked and review states: delete, live waveform, stop, preview, send"
+  },
+  {
+   "id": "C11-05",
+   "when": "core",
+   "verify": "test",
+   "text": "Going to background stops recording and keeps it for review"
+  },
+  {
+   "id": "C11-06",
+   "when": "core",
+   "verify": "test",
+   "text": "Permission denial and start failure messages; first press may only grant permission"
+  },
+  {
+   "id": "C11-07",
+   "when": "core",
+   "verify": "device",
+   "text": "Real recording on a device: hold, cancel, lock, review"
+  },
+  {
+   "id": "C12-01",
+   "when": "core",
+   "verify": "device",
+   "text": "Voice row: avatar with mic, play, waveform, duration, time"
+  },
+  {
+   "id": "C12-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Download cached by URL without query; two loads at a time"
+  },
+  {
+   "id": "C12-03",
+   "when": "core",
+   "verify": "test",
+   "text": "40-bar waveform from the file; tap or drag seeks"
+  },
+  {
+   "id": "C12-04",
+   "when": "core",
+   "verify": "test",
+   "text": "Speed 1x, 1.5x, 2x"
+  },
+  {
+   "id": "C12-05",
+   "when": "core",
+   "verify": "test",
+   "text": "Only one clip plays in the app"
+  },
+  {
+   "id": "C12-06",
+   "when": "core",
+   "verify": "test",
+   "text": "The next voice message plays automatically; any other message stops the chain"
+  },
+  {
+   "id": "C12-07",
+   "when": "core",
+   "verify": "test",
+   "text": "Playback survives scrolling and stops in background"
+  },
+  {
+   "id": "C12-08",
+   "when": "core",
+   "verify": "device",
+   "text": "Audio plays on a device with the silent switch on"
+  },
+  {
+   "id": "C13-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Field 1-5 lines, 4000 max without counter, attach icon inside"
+  },
+  {
+   "id": "C13-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Mic when empty, send when there is text"
+  },
+  {
+   "id": "C13-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Dragging the list closes the keyboard"
+  },
+  {
+   "id": "C13-04",
+   "when": "core",
+   "verify": "device",
+   "text": "Composer stays above keyboard and safe area"
+  },
+  {
+   "id": "C14-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Reversed list; a short thread starts at the top"
+  },
+  {
+   "id": "C14-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Day dividers: today, yesterday, date"
+  },
+  {
+   "id": "C14-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Floating day while scrolling, gone 1.5s after"
+  },
+  {
+   "id": "C14-04",
+   "when": "core",
+   "verify": "test",
+   "text": "Typing indicator on the left"
+  },
+  {
+   "id": "C14-05",
+   "when": "core",
+   "verify": "test",
+   "text": "Jump to latest after 480px, with new message count; sending scrolls down"
+  },
+  {
+   "id": "C14-06",
+   "when": "core",
+   "verify": "test",
+   "text": "Older loading spinner and retry"
+  },
+  {
+   "id": "C15-01",
+   "when": "start_conversation",
+   "verify": "test",
+   "text": "Start a new conversation: debounced search, pick, get-or-create, open"
+  },
+  {
+   "id": "C16-01",
+   "when": "internal_note",
+   "verify": "test",
+   "text": "Internal note toggle: text and image only, distinct bubble, never grouped"
+  },
+  {
+   "id": "C16-02",
+   "when": "handoff",
+   "verify": "test",
+   "text": "Assign to me and forward to one employee or department"
+  },
+  {
+   "id": "C16-03",
+   "when": "handoff",
+   "verify": "test",
+   "text": "Routed away locks the composer"
+  },
+  {
+   "id": "C17-01",
+   "when": "mute",
+   "verify": "test",
+   "text": "Mute is optimistic, one request at a time, reverts on failure"
+  },
+  {
+   "id": "C17-02",
+   "when": "favorite",
+   "verify": "test",
+   "text": "Favourite is optimistic and reverts on failure"
+  },
+  {
+   "id": "C18-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Conversation row: avatar, title, preview with photo or voice marker, time, unread badge"
+  },
+  {
+   "id": "C18-02",
+   "when": "core",
+   "verify": "test",
+   "text": "List updates live and opening a chat clears its badge"
+  },
+  {
+   "id": "C18-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Long press shows row options"
+  },
+  {
+   "id": "C19-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Loading skeleton, empty, offline, error with retry, unavailable message"
+  },
+  {
+   "id": "C19-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Raw exception text is never shown"
+  },
+  {
+   "id": "C20-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Every chat string exists in ar.json and en.json with the spec wording, app name replaced"
+  },
+  {
+   "id": "C21-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Microphone, camera and photo usage texts on iOS; RECORD_AUDIO on Android; uCrop and R8 settings only if cropping ships"
+  },
+  {
+   "id": "C21-02",
+   "when": "core",
+   "verify": "device",
+   "text": "Release build succeeds on Android and iOS"
+  },
+  {
+   "id": "C22-01",
+   "when": "core",
+   "verify": "test",
+   "text": "RTL/LTR rules: fixed bubble sides, physical swipe, unmirrored play, mirrored send arrow, waveform starts at start side"
+  },
+  {
+   "id": "C22-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Semantics, large text and reduce motion"
+  },
+  {
+   "id": "C22-03",
+   "when": "core",
+   "verify": "device",
+   "text": "Arabic and English checked on a device"
+  },
+  {
+   "id": "C23-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Tests cover success, failure, cancellation, concurrency, dispose, AR/EN, RTL/LTR, large text and semantics"
+  },
+  {
+   "id": "C24-01",
+   "when": "core",
+   "verify": "device",
+   "text": "Backend gaps (reply API, unread for own message, UTC, stable voice paths) are checked and reported"
+  },
+  {
+   "id": "C25-01",
+   "when": "core",
+   "verify": "device",
+   "text": "Device pass: image+caption survives reload; clock, tick, double tick; swipe and jump; recording; autoplay; floating day; short thread; background; offline; AR/EN"
+  },
+  {
+   "id": "C26-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Long press on a message: copy text, reply"
+  },
+  {
+   "id": "C26-02",
+   "when": "core",
+   "verify": "test",
+   "text": "An unread divider marks the first unread message on open"
+  },
+  {
+   "id": "C26-03",
+   "when": "core",
+   "verify": "test",
+   "text": "Messages open from local storage instantly and queued sends go out on reconnect"
+  },
+  {
+   "id": "C26-04",
+   "when": "core",
+   "verify": "device",
+   "text": "Tablet and iPad show list and conversation side by side"
+  },
+  {
+   "id": "C26-05",
+   "when": "delivered",
+   "verify": "test",
+   "text": "Delivered state shows a grey double tick"
+  },
+  {
+   "id": "C26-06",
+   "when": "core",
+   "verify": "device",
+   "text": "A new message notification opens its chat; the open chat shows no duplicate alert"
+  }
+ ]
+}

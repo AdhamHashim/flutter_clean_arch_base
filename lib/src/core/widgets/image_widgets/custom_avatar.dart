@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../config/res/config_imports.dart';
 
+/// An icon inside a small rounded tile.
 class CustomAvatar extends StatelessWidget {
   final String icon;
   final Color? color;
@@ -26,16 +27,12 @@ class CustomAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: color ?? AppColors.scaffoldBackground,
+        color: color ?? Theme.of(context).scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(radius ?? AppCircular.r8),
       ),
       child: Padding(
         padding: padding ?? EdgeInsets.all(AppPadding.pH8),
-        child: SvgPicture.asset(
-          icon,
-          height: height,
-          width: width,
-        ),
+        child: SvgPicture.asset(icon, height: height, width: width),
       ),
     );
   }

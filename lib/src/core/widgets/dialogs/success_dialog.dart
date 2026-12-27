@@ -1,11 +1,16 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
+
 import '../../../config/res/assets.gen.dart';
+import '../../../config/res/breakpoints.dart';
 import '../../../config/res/config_imports.dart';
 import '../../shared/extensions/context_extension.dart';
 import '../../shared/extensions/text_style_extensions.dart';
-import '../../../core/navigation/navigator.dart';
 import '../pickers/custom_dialog.dart';
 
+/// The success confirmation dialog.
 Future<dynamic> successDialog({
   required BuildContext context,
   required String title,
@@ -41,15 +46,24 @@ class SuccessDialogBody extends StatefulWidget {
 }
 
 class SuccessDialogBodyState extends State<SuccessDialogBody> {
+  Timer? _dismissTimer;
+
   @override
   void initState() {
+    super.initState();
     if (widget.activeTimer) {
-      Future.delayed(const Duration(seconds: 2)).then((value) {
-        Go.back();
+      _dismissTimer = Timer(const Duration(seconds: 2), () {
+        if (mounted && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
       });
     }
+  }
 
-    super.initState();
+  @override
+  void dispose() {
+    _dismissTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -62,7 +76,7 @@ class SuccessDialogBodyState extends State<SuccessDialogBody> {
       children: [
         Center(
           child: AppAssets.lottie.successfullOrder.lottie(
-            width: context.width * .3,
+            width: math.min(context.width, AppBreakpoints.dialogMaxWidth) * .3,
             fit: BoxFit.contain,
           ),
         ),

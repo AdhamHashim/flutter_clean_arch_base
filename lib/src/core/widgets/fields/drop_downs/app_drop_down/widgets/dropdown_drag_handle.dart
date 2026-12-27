@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../../../../config/res/config_imports.dart';
 import '../dropdown_layout.dart';
 
 /// Material-style drag handle drawn at the top of a dropdown sheet.
@@ -15,7 +14,7 @@ class DropdownDragHandle extends StatelessWidget {
         width: DropdownLayout.dragHandleWidth,
         height: DropdownLayout.dragHandleHeight,
         decoration: BoxDecoration(
-          color: AppColors.grey1,
+          color: Theme.of(context).colorScheme.outlineVariant,
           borderRadius: BorderRadius.circular(2),
         ),
       ),

@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../config/language/locale_keys.g.dart';
 import '../../network/error/failures.dart';
+import '../../../config/res/config_imports.dart';
 
+/// Shows a Failure with its message and a retry action.
 class AppErrorHandler extends StatelessWidget {
   const AppErrorHandler({
     super.key,
@@ -24,65 +26,68 @@ class AppErrorHandler extends StatelessWidget {
     final showRetry = failure.retryable && onRetry != null;
 
     if (compact) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 18, color: Colors.redAccent),
-          const SizedBox(width: 8),
-          Flexible(child: Text(message)),
-          if (showRetry) ...[
+      return Semantics(
+        container: true,
+        liveRegion: true,
+        label: message,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 18, color: Theme.of(context).colorScheme.error),
             const SizedBox(width: 8),
-            TextButton(
-              onPressed: onRetry,
-              child: Text(LocaleKeys.retry),
-            ),
+            Flexible(child: Text(message)),
+            if (showRetry) ...[
+              const SizedBox(width: 8),
+              TextButton(onPressed: onRetry, child: Text(LocaleKeys.retry)),
+            ],
           ],
-        ],
+        ),
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 56, color: Colors.redAccent),
-          const SizedBox(height: 12),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (showRetry) ...[
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: onRetry,
-              child: Text(LocaleKeys.retry),
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: message,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 56, color: Theme.of(context).colorScheme.error),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
+            if (showRetry) ...[
+              const SizedBox(height: 16),
+              FilledButton(onPressed: onRetry, child: Text(LocaleKeys.retry)),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 
   static IconData _iconFor(Failure f) => switch (f) {
-        NetworkFailure() => Icons.wifi_off_rounded,
-        TimeoutFailure() => Icons.timer_off_outlined,
-        UnauthorizedFailure() => Icons.lock_outline,
-        PermissionFailure() => Icons.block_outlined,
-        NotFoundFailure() => Icons.search_off_rounded,
-        MaintenanceFailure() => Icons.construction_rounded,
-        RateLimitFailure() => Icons.speed_outlined,
-        PayloadTooLargeFailure() => Icons.attach_file_outlined,
-        ValidationFailure() => Icons.rule_outlined,
-        BadCertificateFailure() => Icons.gpp_bad_outlined,
-        ParseFailure() ||
-        UnknownFailure() ||
-        ServerFailure() =>
-          Icons.error_outline_rounded,
-        ConflictFailure() => Icons.merge_type_outlined,
-        NeedActiveFailure() => Icons.mark_email_unread_outlined,
-        BlockedFailure() => Icons.no_accounts_outlined,
-        CancelledFailure() => Icons.close_rounded,
-      };
+    NetworkFailure() => AppIcons.wifiOffRounded,
+    TimeoutFailure() => AppIcons.timerOffOutlined,
+    UnauthorizedFailure() => AppIcons.lockOutline,
+    PermissionFailure() => AppIcons.blockOutlined,
+    NotFoundFailure() => AppIcons.searchOffRounded,
+    MaintenanceFailure() => AppIcons.constructionRounded,
+    RateLimitFailure() => AppIcons.speedOutlined,
+    PayloadTooLargeFailure() => AppIcons.attachFileOutlined,
+    ValidationFailure() => AppIcons.ruleOutlined,
+    BadCertificateFailure() => AppIcons.gppBadOutlined,
+    ParseFailure() ||
+    UnknownFailure() ||
+    ServerFailure() => AppIcons.errorOutlineRounded,
+    ConflictFailure() => AppIcons.mergeTypeOutlined,
+    NeedActiveFailure() => AppIcons.markEmailUnreadOutlined,
+    BlockedFailure() => AppIcons.noAccountsOutlined,
+    CancelledFailure() => AppIcons.closeRounded,
+  };
 }

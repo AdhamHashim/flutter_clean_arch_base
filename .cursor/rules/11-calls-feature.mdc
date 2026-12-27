@@ -1,0 +1,6 @@
+---
+description: Audio or video calls appear in a request or in the design ("مكالمات", "مكالمة فيديو", a call button, incoming call or in-call screen).
+alwaysApply: false
+---
+
+Read and follow `.claude/skills/calls-feature/SKILL.md`.

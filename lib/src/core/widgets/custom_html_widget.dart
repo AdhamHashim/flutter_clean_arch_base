@@ -1,9 +1,9 @@
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_html/flutter_html.dart';
 
 import '../../config/res/config_imports.dart';
 
+/// Renders HTML text sent by the server (terms, about, privacy).
 class CustomHtmlWidget extends StatelessWidget {
   final String data;
 
@@ -20,26 +20,26 @@ class CustomHtmlWidget extends StatelessWidget {
       style: {
         "body": Style(
           fontSize: FontSize(FontSizeManager.s11),
-          color: AppColors.main,
+          color: Theme.of(context).colorScheme.onSurface,
           fontFamily: ConstantManager.fontFamily,
           lineHeight: LineHeight.number(1.5),
         ),
         "h1": Style(
           fontSize: FontSize(FontSizeManager.s11),
           fontWeight: FontWeightManager.regular,
-          color: AppColors.primary,
+          color: Theme.of(context).colorScheme.secondary,
           margin: Margins.only(top: AppMargin.mH16, bottom: AppMargin.mH12),
         ),
         "h2": Style(
           fontSize: FontSize(FontSizeManager.s11),
           fontWeight: FontWeightManager.regular,
-          color: AppColors.primary,
+          color: Theme.of(context).colorScheme.secondary,
           margin: Margins.only(top: AppMargin.mH14, bottom: AppMargin.mH10),
         ),
         "h3": Style(
           fontSize: FontSize(FontSizeManager.s11),
           fontWeight: FontWeightManager.regular,
-          color: AppColors.secondary,
+          color: Theme.of(context).colorScheme.secondary,
           margin: Margins.only(top: AppMargin.mH12, bottom: AppMargin.mH8),
         ),
         "p": Style(
@@ -54,14 +54,14 @@ class CustomHtmlWidget extends StatelessWidget {
         ),
         "li": Style(margin: Margins.only(bottom: AppMargin.mH6)),
         "a": Style(
-          color: AppColors.primary,
+          color: Theme.of(context).colorScheme.secondary,
           textDecoration: TextDecoration.underline,
         ),
         "strong": Style(fontWeight: FontWeightManager.bold),
         "em": Style(fontStyle: FontStyle.italic),
         '*': Style(
           fontSize: FontSize(FontSizeManager.s11),
-          color: AppColors.main,
+          color: Theme.of(context).colorScheme.onSurface,
           fontFamily: ConstantManager.fontFamily,
           lineHeight: LineHeight.number(1.5),
         ),

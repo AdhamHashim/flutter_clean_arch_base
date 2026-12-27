@@ -25,10 +25,16 @@ class ResponseParser {
     final data = _safeDecode(response.data);
 
     if (_looksLikeHtml(data) || _looksLikeHtml(response.data)) {
-      return Left(ParseFailure(
-        technical:
-            'HTML response on $status from ${response.requestOptions.uri}',
-      ));
+      return Left(
+        ParseFailure(
+          // Host and path only: the query string may carry identifiers or
+          // tokens, and a Failure's technical text can reach diagnostics.
+          technical:
+              'HTML response on $status from '
+              '${response.requestOptions.uri.host}'
+              '${response.requestOptions.uri.path}',
+        ),
+      );
     }
 
     // Custom PHP backend mode (opt-in, off by default). The backend signals the
@@ -65,8 +71,10 @@ class ResponseParser {
     }
 
     return Left(
-      StatusCodeHandler.handle(statusCode: status, responseData: data)
-          .toFailure(),
+      StatusCodeHandler.handle(
+        statusCode: status,
+        responseData: data,
+      ).toFailure(),
     );
   }
 
@@ -94,10 +102,9 @@ class ResponseParser {
         // non-retryable and surfaces customMessage, which fits a business fail.
         return Left(ValidationFailure(customMessage: env.msg));
       case PhpResponseKeys.needActive:
-        return Left(NeedActiveFailure(
-          customMessage: env.msg,
-          activationData: env.data,
-        ));
+        return Left(
+          NeedActiveFailure(customMessage: env.msg, activationData: env.data),
+        );
       case PhpResponseKeys.blocked:
         return Left(BlockedFailure(customMessage: env.msg));
       case PhpResponseKeys.unauthenticated:
@@ -134,25 +141,27 @@ class ResponseParser {
   static Failure parseDioError(DioException e) {
     final res = e.response;
     final exception = switch (e.type) {
-      DioExceptionType.connectionTimeout =>
-        ConnectionTimeoutException(e.message),
+      DioExceptionType.connectionTimeout => ConnectionTimeoutException(
+        e.message,
+      ),
       DioExceptionType.sendTimeout => SendTimeoutException(e.message),
       DioExceptionType.receiveTimeout => ReceiveTimeoutException(e.message),
+      DioExceptionType.transformTimeout => ReceiveTimeoutException(e.message),
       DioExceptionType.badCertificate => BadCertificateException(e.message),
       DioExceptionType.cancel => const CancelledRequest(),
       DioExceptionType.connectionError => _classifyConnectionError(e),
       DioExceptionType.unknown => _classifyUnknown(e),
       DioExceptionType.badResponse => () {
-          if (res == null) return const UnknownException('badResponse no res');
-          final data = _safeDecode(res.data);
-          if (_looksLikeHtml(data) || _looksLikeHtml(res.data)) {
-            return const HtmlResponseException();
-          }
-          return StatusCodeHandler.handle(
-            statusCode: res.statusCode ?? 0,
-            responseData: data,
-          );
-        }(),
+        if (res == null) return const UnknownException('badResponse no res');
+        final data = _safeDecode(res.data);
+        if (_looksLikeHtml(data) || _looksLikeHtml(res.data)) {
+          return const HtmlResponseException();
+        }
+        return StatusCodeHandler.handle(
+          statusCode: res.statusCode ?? 0,
+          responseData: data,
+        );
+      }(),
     };
     return exception.toFailure();
   }
@@ -173,6 +182,9 @@ class ResponseParser {
     if (data is! Map) return null;
     final status = data['status']?.toString().toLowerCase();
     if (status != 'fail' && status != 'error') return null;
+    // A failure envelope also carries an error code or message. A resource
+    // that merely has a field `status: "error"` (a job, an order) is data.
+    if (!data.containsKey('code') && !data.containsKey('message')) return null;
 
     final businessCode = (data['code'] as num?)?.toInt() ?? httpStatus;
     return StatusCodeHandler.handle(

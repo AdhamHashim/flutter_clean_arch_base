@@ -22,16 +22,16 @@ class UserModel {
   });
 
   factory UserModel.initial() => UserModel(
-        id: '',
-        image: '',
-        fullName: '',
-        phoneNumber: '',
-        email: '',
-        city: '',
-        userType: 0,
-        allowNotify: false,
-        token: '',
-      );
+    id: '',
+    image: '',
+    fullName: '',
+    phoneNumber: '',
+    email: '',
+    city: '',
+    userType: 0,
+    allowNotify: false,
+    token: '',
+  );
 
   UserModel copyWith({
     String? id,
@@ -62,17 +62,16 @@ class UserModel {
   /// missing/mistyped field — falls back to the same defaults as
   /// [UserModel.initial].
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
-        id: (json['id'] ?? '').toString(),
-        image: (json['image'] ?? '').toString(),
-        fullName: (json['full_name'] ?? json['fullName'] ?? '').toString(),
-        phoneNumber:
-            (json['phone_number'] ?? json['phoneNumber'] ?? '').toString(),
-        email: (json['email'] ?? '').toString(),
-        city: (json['city'] ?? '').toString(),
-        userType: _toInt(json['user_type'] ?? json['userType']),
-        allowNotify: _toBool(json['allow_notify'] ?? json['allowNotify']),
-        token: (json['token'] ?? json['access_token'])?.toString(),
-      );
+    id: (json['id'] ?? '').toString(),
+    image: (json['image'] ?? '').toString(),
+    fullName: (json['full_name'] ?? json['fullName'] ?? '').toString(),
+    phoneNumber: (json['phone_number'] ?? json['phoneNumber'] ?? '').toString(),
+    email: (json['email'] ?? '').toString(),
+    city: (json['city'] ?? '').toString(),
+    userType: _toInt(json['user_type'] ?? json['userType']),
+    allowNotify: _toBool(json['allow_notify'] ?? json['allowNotify']),
+    token: (json['token'] ?? json['access_token'])?.toString(),
+  );
 
   static int _toInt(dynamic value) {
     if (value is int) return value;
@@ -88,14 +87,14 @@ class UserModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'image': image,
-        'full_name': fullName,
-        'phone_number': phoneNumber,
-        'email': email,
-        'city': city,
-        'user_type': userType,
-        'allow_notify': allowNotify,
-        // token intentionally excluded — persisted in TokenStorage.
-      };
+    'id': id,
+    'image': image,
+    'full_name': fullName,
+    'phone_number': phoneNumber,
+    'email': email,
+    'city': city,
+    'user_type': userType,
+    'allow_notify': allowNotify,
+    // token intentionally excluded — persisted in TokenStorage.
+  };
 }

@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 
 import '../../shared/extensions/string_extension.dart';
+import '../../session/session_failure_coordinator.dart';
 import '../cancel/request_cancellation_manager.dart';
 import '../dio_client.dart';
 import '../error/failures.dart';
@@ -23,8 +24,8 @@ import '../parser/response_parser.dart';
 /// try/catch and without knowing about Dio.
 abstract class BaseRemoteSource {
   BaseRemoteSource({Dio? dio, RequestCancellationManager? cancelManager})
-      : _dio = dio ?? DioClient().dio,
-        _cancelManager = cancelManager ?? RequestCancellationManager();
+    : _dio = dio ?? DioClient().dio,
+      _cancelManager = cancelManager ?? RequestCancellationManager();
 
   final Dio _dio;
   final RequestCancellationManager _cancelManager;
@@ -113,8 +114,11 @@ abstract class BaseRemoteSource {
   ///     to `"$METHOD:$endpoint"` so two calls with the same method+url
   ///     auto-cancel the first one. Override for finer control
   ///     (e.g. `"search:products"`).
-  ///   - [cancelPrevious]: if true (default), cancels any in-flight
-  ///     request with the same [cancelKey] before issuing this one.
+  ///   - [cancelPrevious]: if true, cancels any in-flight request with the
+  ///     same [cancelKey] before issuing this one. Defaults to `true` for GET
+  ///     (a newer read supersedes an older one) and `false` for every other
+  ///     verb: a write must never be cancelled client-side by a repeated tap,
+  ///     because the server may already have processed it.
   ///   - [responseType]: override the response parsing (rarely needed).
   Future<Either<Failure, T>> request<T>({
     required HttpMethod method,
@@ -127,10 +131,11 @@ abstract class BaseRemoteSource {
     bool asFormData = false,
     bool normalizeArabicDigits = true,
     String? cancelKey,
-    bool cancelPrevious = true,
+    bool? cancelPrevious,
     ResponseType? responseType,
   }) {
     final key = cancelKey ?? '${method.value}:$endpoint';
+    final supersede = cancelPrevious ?? method == HttpMethod.get;
 
     Object? requestData = body;
     Map<String, dynamic>? requestQuery = queryParameters;
@@ -155,7 +160,7 @@ abstract class BaseRemoteSource {
 
     return safeApiCall<T>(
       cancelKey: key,
-      cancelPrevious: cancelPrevious,
+      cancelPrevious: supersede,
       fromJson: fromJson,
       call: (token) => _dio.request(
         endpoint,
@@ -172,9 +177,22 @@ abstract class BaseRemoteSource {
     );
   }
 
+  /// Keys whose values are secrets chosen by the user. They must reach the
+  /// backend exactly as typed: rewriting a password that contains Arabic-Indic
+  /// digits would make it differ from what the user will type next time.
+  static const Set<String> _verbatimKeys = {
+    'password',
+    'password_confirmation',
+    'current_password',
+    'new_password',
+    'old_password',
+    'confirm_password',
+  };
+
   /// Recursively walks a JSON-like structure converting Arabic-Indic
   /// digits to ASCII. Non-string leaves are returned as-is so `int`s and
-  /// `double`s pass through untouched.
+  /// `double`s pass through untouched, and the values of [_verbatimKeys]
+  /// are never rewritten.
   static Object? _normalizeArabicDigits(Object? value) {
     if (value is String) return value.toEnglishNumbers();
     if (value is Map) {
@@ -183,9 +201,15 @@ abstract class BaseRemoteSource {
       // `requestData is Map<String, dynamic>` asFormData guard both still hold
       // after normalization. A plain `.map(...)` yields Map<dynamic, Object?>,
       // which throws on the query cast and silently skips the FormData wrap.
-      return value.map<String, dynamic>(
-        (k, v) => MapEntry(k.toString(), _normalizeArabicDigits(v)),
-      );
+      return value.map<String, dynamic>((k, v) {
+        final key = k.toString();
+        return MapEntry(
+          key,
+          _verbatimKeys.contains(key.toLowerCase())
+              ? v
+              : _normalizeArabicDigits(v),
+        );
+      });
     }
     if (value is List) {
       return value.map(_normalizeArabicDigits).toList();
@@ -206,21 +230,52 @@ abstract class BaseRemoteSource {
     required T Function(dynamic json) fromJson,
     bool cancelPrevious = true,
   }) async {
-    final token =
-        _cancelManager.getToken(cancelKey, cancelPrevious: cancelPrevious);
+    final token = _cancelManager.getToken(
+      cancelKey,
+      cancelPrevious: cancelPrevious,
+    );
     try {
       final response = await call(token);
-      _cancelManager.release(cancelKey);
-      return ResponseParser.parse<T>(response, fromJson);
+      _cancelManager.release(cancelKey, token);
+      final result = ResponseParser.parse<T>(response, fromJson);
+      await result.fold(
+        (failure) => _handleSessionFailure(failure, response.requestOptions),
+        (_) async => false,
+      );
+      return result;
     } on DioException catch (e) {
-      _cancelManager.release(cancelKey);
+      _cancelManager.release(cancelKey, token);
       if (CancelToken.isCancel(e)) {
         return const Left(CancelledFailure());
       }
-      return Left(ResponseParser.parseDioError(e));
+      final failure = ResponseParser.parseDioError(e);
+      await _handleSessionFailure(failure, e.requestOptions);
+      return Left(failure);
     } catch (e) {
-      _cancelManager.release(cancelKey);
-      return Left(ResponseParser.parseUnknownError(e));
+      _cancelManager.release(cancelKey, token);
+      final failure = ResponseParser.parseUnknownError(e);
+      await _handleSessionFailure(failure, null);
+      return Left(failure);
     }
+  }
+
+  /// Routes a session-changing failure to [SessionFailureCoordinator] unless
+  /// [AuthInterceptor] already owns the transition for this request.
+  ///
+  /// After a failed token refresh the interceptor drives its own
+  /// `onAuthFailure` callback and passes the original 401 onward. Without this
+  /// guard the coordinator would terminate/clean/navigate a second time for the
+  /// very same failure. The [RequestExtra.authFailureHandled] marker is honored
+  /// **only** for an [UnauthorizedFailure], so an accidentally retained marker
+  /// can never suppress a blocked or needs-activation transition.
+  Future<void> _handleSessionFailure(
+    Failure failure,
+    RequestOptions? options,
+  ) async {
+    if (failure is UnauthorizedFailure &&
+        options?.extra[RequestExtra.authFailureHandled] == true) {
+      return;
+    }
+    await SessionFailureCoordinator.instance.handle(failure);
   }
 }

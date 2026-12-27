@@ -21,6 +21,19 @@ class AppConfig {
   /// ```bash
   /// flutter run --dart-define=PHP_RESPONSE_MODE=false
   /// ```
-  static const bool phpResponseMode =
-      bool.fromEnvironment('PHP_RESPONSE_MODE', defaultValue: true);
+  static const bool phpResponseMode = bool.fromEnvironment(
+    'PHP_RESPONSE_MODE',
+    defaultValue: true,
+  );
+
+  /// Comma-separated TLS pins (certificate SHA-256 hex, or `spki:` + public-key
+  /// SHA-256 hex/base64; see `CertificatePinningPolicy`). Production must
+  /// provide at least a primary and a backup/next certificate pin.
+  static const String tlsSha256Pins = String.fromEnvironment('TLS_SHA256_PINS');
+
+  static List<String> get tlsPins => tlsSha256Pins
+      .split(',')
+      .map((pin) => pin.trim())
+      .where((pin) => pin.isNotEmpty)
+      .toList(growable: false);
 }

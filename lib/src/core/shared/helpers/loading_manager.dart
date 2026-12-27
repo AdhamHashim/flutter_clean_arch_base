@@ -1,48 +1,63 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
-class FullScreenLoadingManager extends StatefulWidget {
-  final Widget child;
-  const FullScreenLoadingManager({super.key, required this.child});
+import '../../../config/language/locale_keys.g.dart';
+import '../../../config/res/config_imports.dart';
 
-  @override
-  State<FullScreenLoadingManager> createState() =>
-      _FullScreenLoadingManagerState();
+/// Instance-owned controller for a blocking overlay.
+///
+/// Create it in the owning State/DI scope and dispose it with that scope. This
+/// intentionally replaces the old process-global notifier, which leaked state
+/// across account switches and tests.
+class BlockingOverlayController extends ValueNotifier<bool> {
+  BlockingOverlayController() : super(false);
 
-  static void show() {
-    _FullScreenLoadingManagerState._isLoading.value = true;
-  }
-
-  static void hide() {
-    _FullScreenLoadingManagerState._isLoading.value = false;
-  }
+  void show() => value = true;
+  void hide() => value = false;
 }
 
-class _FullScreenLoadingManagerState extends State<FullScreenLoadingManager> {
-  static final ValueNotifier<bool> _isLoading = ValueNotifier<bool>(false);
+class FullScreenLoadingManager extends StatelessWidget {
+  final Widget child;
+  final BlockingOverlayController controller;
+  final String? loadingLabel;
+
+  /// When `false` (default), system Back cannot dismiss routes while loading.
+  final bool allowBackWhileLoading;
+
+  const FullScreenLoadingManager({
+    super.key,
+    required this.child,
+    required this.controller,
+    this.loadingLabel,
+    this.allowBackWhileLoading = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: AlignmentDirectional.center,
-      children: [
-        widget.child,
-        ValueListenableBuilder(
-          valueListenable: _isLoading,
-          builder: (context, value, child) {
-            return Visibility(
-              visible: _isLoading.value,
-              child: Container(
-                height: 1.sh,
-                width: 1.sw,
-                color: Colors.grey.withValues(alpha: 0.3),
-                child: Center(child: CupertinoActivityIndicator(radius: 15.sp)),
-              ),
-            );
-          },
-        ),
-      ],
+    return ValueListenableBuilder<bool>(
+      valueListenable: controller,
+      builder: (context, isLoading, _) {
+        return PopScope(
+          canPop: !isLoading || allowBackWhileLoading,
+          child: Stack(
+            alignment: AlignmentDirectional.center,
+            children: [
+              child,
+              if (isLoading)
+                Semantics(
+                  container: true,
+                  liveRegion: true,
+                  label: loadingLabel ?? LocaleKeys.loading,
+                  child: ModalBarrier(
+                    dismissible: false,
+                    color: AppColors.borderStrong.withValues(alpha: 0.3),
+                  ),
+                ),
+              if (isLoading)
+                const Center(child: CupertinoActivityIndicator(radius: 15)),
+            ],
+          ),
+        );
+      },
     );
   }
 }

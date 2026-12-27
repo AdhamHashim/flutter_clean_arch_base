@@ -4,7 +4,7 @@
 /// list widget + config in a single import:
 ///
 /// ```dart
-/// import 'package:clean_arch_base/src/core/state/paginated/paginated.dart';
+/// import '../../core/state/paginated/paginated.dart';
 /// ```
 library;
 

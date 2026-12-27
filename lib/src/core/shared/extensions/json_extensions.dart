@@ -119,10 +119,7 @@ extension JsonGetters on Map<String, dynamic> {
   /// ```dart
   /// author: json.getObject('author', AuthorModel.fromJson),
   /// ```
-  T? getObject<T>(
-    String key,
-    T Function(Map<String, dynamic> json) fromJson,
-  ) {
+  T? getObject<T>(String key, T Function(Map<String, dynamic> json) fromJson) {
     final raw = this[key];
     if (raw is Map<String, dynamic>) return fromJson(raw);
     if (raw is Map) return fromJson(Map<String, dynamic>.from(raw));

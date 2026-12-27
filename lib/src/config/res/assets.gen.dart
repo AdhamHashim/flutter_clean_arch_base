@@ -15,64 +15,12 @@ import 'package:flutter_svg/flutter_svg.dart' as _svg;
 import 'package:lottie/lottie.dart' as _lottie;
 import 'package:vector_graphics/vector_graphics.dart' as _vg;
 
-class $AssetsFontsGen {
-  const $AssetsFontsGen();
-
-  /// File path: assets/fonts/Beiruti-Black.ttf
-  String get beirutiBlack => 'assets/fonts/Beiruti-Black.ttf';
-
-  /// File path: assets/fonts/Beiruti-Bold.ttf
-  String get beirutiBold => 'assets/fonts/Beiruti-Bold.ttf';
-
-  /// File path: assets/fonts/Beiruti-ExtraBold.ttf
-  String get beirutiExtraBold => 'assets/fonts/Beiruti-ExtraBold.ttf';
-
-  /// File path: assets/fonts/Beiruti-ExtraLight.ttf
-  String get beirutiExtraLight => 'assets/fonts/Beiruti-ExtraLight.ttf';
-
-  /// File path: assets/fonts/Beiruti-Light.ttf
-  String get beirutiLight => 'assets/fonts/Beiruti-Light.ttf';
-
-  /// File path: assets/fonts/Beiruti-Medium.ttf
-  String get beirutiMedium => 'assets/fonts/Beiruti-Medium.ttf';
-
-  /// File path: assets/fonts/Beiruti-Regular.ttf
-  String get beirutiRegular => 'assets/fonts/Beiruti-Regular.ttf';
-
-  /// File path: assets/fonts/Beiruti-SemiBold.ttf
-  String get beirutiSemiBold => 'assets/fonts/Beiruti-SemiBold.ttf';
-
-  /// List of all assets
-  List<String> get values => [
-    beirutiBlack,
-    beirutiBold,
-    beirutiExtraBold,
-    beirutiExtraLight,
-    beirutiLight,
-    beirutiMedium,
-    beirutiRegular,
-    beirutiSemiBold,
-  ];
-}
-
 class $AssetsLottieGen {
   const $AssetsLottieGen();
 
   /// File path: assets/lottie/error_1.json
   LottieGenImage get error1 =>
       const LottieGenImage('assets/lottie/error_1.json');
-
-  /// File path: assets/lottie/error_4.json
-  LottieGenImage get error4 =>
-      const LottieGenImage('assets/lottie/error_4.json');
-
-  /// File path: assets/lottie/no_internet.json
-  LottieGenImage get noInternet =>
-      const LottieGenImage('assets/lottie/no_internet.json');
-
-  /// File path: assets/lottie/not_found_2.json
-  LottieGenImage get notFound2 =>
-      const LottieGenImage('assets/lottie/not_found_2.json');
 
   /// File path: assets/lottie/successfull_order.json
   LottieGenImage get successfullOrder =>
@@ -81,26 +29,12 @@ class $AssetsLottieGen {
   /// File path: assets/lottie/visit.json
   LottieGenImage get visit => const LottieGenImage('assets/lottie/visit.json');
 
-  /// File path: assets/lottie/wait.json
-  LottieGenImage get wait => const LottieGenImage('assets/lottie/wait.json');
-
   /// List of all assets
-  List<LottieGenImage> get values => [
-    error1,
-    error4,
-    noInternet,
-    notFound2,
-    successfullOrder,
-    visit,
-    wait,
-  ];
+  List<LottieGenImage> get values => [error1, successfullOrder, visit];
 }
 
 class $AssetsSvgGen {
   const $AssetsSvgGen();
-
-  /// Directory path: assets/svg/app_svg
-  $AssetsSvgAppSvgGen get appSvg => const $AssetsSvgAppSvgGen();
 
   /// Directory path: assets/svg/base_svg
   $AssetsSvgBaseSvgGen get baseSvg => const $AssetsSvgBaseSvgGen();
@@ -115,265 +49,46 @@ class $AssetsTranslationsGen {
   /// File path: assets/translations/en.json
   String get en => 'assets/translations/en.json';
 
-  /// File path: assets/translations/lang.json
-  String get lang => 'assets/translations/lang.json';
-
   /// List of all assets
-  List<String> get values => [ar, en, lang];
-}
-
-class $AssetsSvgAppSvgGen {
-  const $AssetsSvgAppSvgGen();
-
-  /// File path: assets/svg/app_svg/app_logo.png
-  AssetGenImage get appLogo =>
-      const AssetGenImage('assets/svg/app_svg/app_logo.png');
-
-  /// List of all assets
-  List<AssetGenImage> get values => [appLogo];
+  List<String> get values => [ar, en];
 }
 
 class $AssetsSvgBaseSvgGen {
   const $AssetsSvgBaseSvgGen();
 
-  /// File path: assets/svg/base_svg/Carousel_1.png
-  AssetGenImage get carousel1 =>
-      const AssetGenImage('assets/svg/base_svg/Carousel_1.png');
-
-  /// File path: assets/svg/base_svg/Carousel_2.png
-  AssetGenImage get carousel2 =>
-      const AssetGenImage('assets/svg/base_svg/Carousel_2.png');
-
-  /// File path: assets/svg/base_svg/Carousel_3.png
-  AssetGenImage get carousel3 =>
-      const AssetGenImage('assets/svg/base_svg/Carousel_3.png');
-
-  /// File path: assets/svg/base_svg/Check Box.svg
-  SvgGenImage get checkBox =>
-      const SvgGenImage('assets/svg/base_svg/Check Box.svg');
-
-  /// File path: assets/svg/base_svg/Check Box_empty.svg
-  SvgGenImage get checkBoxEmpty =>
-      const SvgGenImage('assets/svg/base_svg/Check Box_empty.svg');
-
-  /// File path: assets/svg/base_svg/Onboarding_1.png
-  AssetGenImage get onboarding1 =>
-      const AssetGenImage('assets/svg/base_svg/Onboarding_1.png');
-
-  /// File path: assets/svg/base_svg/Onboarding_2.png
-  AssetGenImage get onboarding2 =>
-      const AssetGenImage('assets/svg/base_svg/Onboarding_2.png');
-
-  /// File path: assets/svg/base_svg/Onboarding_3.png
-  AssetGenImage get onboarding3 =>
-      const AssetGenImage('assets/svg/base_svg/Onboarding_3.png');
-
-  /// File path: assets/svg/base_svg/Upload_doted.png
-  AssetGenImage get uploadDoted =>
-      const AssetGenImage('assets/svg/base_svg/Upload_doted.png');
-
-  /// File path: assets/svg/base_svg/arrow_back.svg
-  SvgGenImage get arrowBack =>
-      const SvgGenImage('assets/svg/base_svg/arrow_back.svg');
+  /// File path: assets/svg/base_svg/app_logo.svg
+  SvgGenImage get appLogo =>
+      const SvgGenImage('assets/svg/base_svg/app_logo.svg');
 
   /// File path: assets/svg/base_svg/arrow_down.svg
   SvgGenImage get arrowDown =>
       const SvgGenImage('assets/svg/base_svg/arrow_down.svg');
 
-  /// File path: assets/svg/base_svg/change_email.svg
-  SvgGenImage get changeEmail =>
-      const SvgGenImage('assets/svg/base_svg/change_email.svg');
-
-  /// File path: assets/svg/base_svg/change_pass.svg
-  SvgGenImage get changePass =>
-      const SvgGenImage('assets/svg/base_svg/change_pass.svg');
-
-  /// File path: assets/svg/base_svg/chats_empty.png
-  AssetGenImage get chatsEmpty =>
-      const AssetGenImage('assets/svg/base_svg/chats_empty.png');
-
-  /// File path: assets/svg/base_svg/complain_empty.png
-  AssetGenImage get complainEmpty =>
-      const AssetGenImage('assets/svg/base_svg/complain_empty.png');
-
-  /// File path: assets/svg/base_svg/correct.svg
-  SvgGenImage get correct =>
-      const SvgGenImage('assets/svg/base_svg/correct.svg');
-
-  /// File path: assets/svg/base_svg/delete_all.svg
-  SvgGenImage get deleteAll =>
-      const SvgGenImage('assets/svg/base_svg/delete_all.svg');
-
-  /// File path: assets/svg/base_svg/drop_down_arrow_down.svg
-  SvgGenImage get dropDownArrowDown =>
-      const SvgGenImage('assets/svg/base_svg/drop_down_arrow_down.svg');
-
   /// File path: assets/svg/base_svg/drop_down_close.svg
   SvgGenImage get dropDownClose =>
       const SvgGenImage('assets/svg/base_svg/drop_down_close.svg');
 
-  /// File path: assets/svg/base_svg/notification_delete.svg
-  SvgGenImage get notificationDelete =>
-      const SvgGenImage('assets/svg/base_svg/notification_delete.svg');
-
-  /// File path: assets/svg/base_svg/notification_dialog.png
-  AssetGenImage get notificationDialog =>
-      const AssetGenImage('assets/svg/base_svg/notification_dialog.png');
-
-  /// File path: assets/svg/base_svg/notification_empty.png
-  AssetGenImage get notificationEmpty =>
-      const AssetGenImage('assets/svg/base_svg/notification_empty.png');
-
-  /// File path: assets/svg/base_svg/notifications copy.svg
-  SvgGenImage get notificationsCopy =>
-      const SvgGenImage('assets/svg/base_svg/notifications copy.svg');
-
-  /// File path: assets/svg/base_svg/notifications.svg
-  SvgGenImage get notifications =>
-      const SvgGenImage('assets/svg/base_svg/notifications.svg');
-
-  /// File path: assets/svg/base_svg/notify.svg
-  SvgGenImage get notify => const SvgGenImage('assets/svg/base_svg/notify.svg');
-
-  /// File path: assets/svg/base_svg/profile.png
-  AssetGenImage get profile =>
-      const AssetGenImage('assets/svg/base_svg/profile.png');
+  /// File path: assets/svg/base_svg/saudi_riyal.svg
+  SvgGenImage get saudiRiyal =>
+      const SvgGenImage('assets/svg/base_svg/saudi_riyal.svg');
 
   /// File path: assets/svg/base_svg/search.svg
   SvgGenImage get search => const SvgGenImage('assets/svg/base_svg/search.svg');
 
-  /// File path: assets/svg/base_svg/sessions_empty.png
-  AssetGenImage get sessionsEmpty =>
-      const AssetGenImage('assets/svg/base_svg/sessions_empty.png');
-
   /// List of all assets
-  List<dynamic> get values => [
-    carousel1,
-    carousel2,
-    carousel3,
-    checkBox,
-    checkBoxEmpty,
-    onboarding1,
-    onboarding2,
-    onboarding3,
-    uploadDoted,
-    arrowBack,
+  List<SvgGenImage> get values => [
+    appLogo,
     arrowDown,
-    changeEmail,
-    changePass,
-    chatsEmpty,
-    complainEmpty,
-    correct,
-    deleteAll,
-    dropDownArrowDown,
     dropDownClose,
-    notificationDelete,
-    notificationDialog,
-    notificationEmpty,
-    notificationsCopy,
-    notifications,
-    notify,
-    profile,
+    saudiRiyal,
     search,
-    sessionsEmpty,
   ];
 }
 
-class AppAssets {
-  const AppAssets._();
-
-  static const $AssetsFontsGen fonts = $AssetsFontsGen();
+abstract final class AppAssets {
   static const $AssetsLottieGen lottie = $AssetsLottieGen();
   static const $AssetsSvgGen svg = $AssetsSvgGen();
   static const $AssetsTranslationsGen translations = $AssetsTranslationsGen();
-}
-
-class AssetGenImage {
-  const AssetGenImage(
-    this._assetName, {
-    this.size,
-    this.flavors = const {},
-    this.animation,
-  });
-
-  final String _assetName;
-
-  final Size? size;
-  final Set<String> flavors;
-  final AssetGenImageAnimation? animation;
-
-  Image image({
-    Key? key,
-    AssetBundle? bundle,
-    ImageFrameBuilder? frameBuilder,
-    ImageErrorWidgetBuilder? errorBuilder,
-    String? semanticLabel,
-    bool excludeFromSemantics = false,
-    double? scale,
-    double? width,
-    double? height,
-    Color? color,
-    Animation<double>? opacity,
-    BlendMode? colorBlendMode,
-    BoxFit? fit,
-    AlignmentGeometry alignment = Alignment.center,
-    ImageRepeat repeat = ImageRepeat.noRepeat,
-    Rect? centerSlice,
-    bool matchTextDirection = false,
-    bool gaplessPlayback = true,
-    bool isAntiAlias = false,
-    String? package,
-    FilterQuality filterQuality = FilterQuality.medium,
-    int? cacheWidth,
-    int? cacheHeight,
-  }) {
-    return Image.asset(
-      _assetName,
-      key: key,
-      bundle: bundle,
-      frameBuilder: frameBuilder,
-      errorBuilder: errorBuilder,
-      semanticLabel: semanticLabel,
-      excludeFromSemantics: excludeFromSemantics,
-      scale: scale,
-      width: width,
-      height: height,
-      color: color,
-      opacity: opacity,
-      colorBlendMode: colorBlendMode,
-      fit: fit,
-      alignment: alignment,
-      repeat: repeat,
-      centerSlice: centerSlice,
-      matchTextDirection: matchTextDirection,
-      gaplessPlayback: gaplessPlayback,
-      isAntiAlias: isAntiAlias,
-      package: package,
-      filterQuality: filterQuality,
-      cacheWidth: cacheWidth,
-      cacheHeight: cacheHeight,
-    );
-  }
-
-  ImageProvider provider({AssetBundle? bundle, String? package}) {
-    return AssetImage(_assetName, bundle: bundle, package: package);
-  }
-
-  String get path => _assetName;
-
-  String get keyName => _assetName;
-}
-
-class AssetGenImageAnimation {
-  const AssetGenImageAnimation({
-    required this.isAnimation,
-    required this.duration,
-    required this.frames,
-  });
-
-  final bool isAnimation;
-  final Duration duration;
-  final int frames;
 }
 
 class SvgGenImage {

@@ -1,9 +1,12 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+
 import '../../../config/res/config_imports.dart';
 import '../../shared/extensions/widgets/widget_extentions.dart';
 
+/// One animated item of the bottom navigation bar.
 class AnimatedButton extends StatefulWidget {
   const AnimatedButton({
     super.key,
@@ -55,43 +58,6 @@ class _AnimatedButtonState extends State<AnimatedButton>
     super.dispose();
   }
 
-  Widget _buildContent(double curveValue) {
-    final iconWidget = SvgPicture.asset(
-      widget.icon,
-      width: AppSize.sH22,
-      height: AppSize.sH22,
-      // ignore: deprecated_member_use
-      color: widget.active ? AppColors.white : const Color(0xff999999),
-    );
-    final hasText = widget.text.data?.isNotEmpty ?? false;
-    if (!hasText) return iconWidget;
-    return Stack(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            iconWidget,
-            Align(
-              alignment: Alignment.centerRight,
-              widthFactor: curveValue,
-              child: Opacity(
-                opacity: _textOpacity,
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: _leftPadding,
-                    right: _rightPadding,
-                  ),
-                  child: widget.text,
-                ),
-              ),
-            ),
-          ],
-        ),
-        Align(alignment: Alignment.centerLeft, child: iconWidget),
-      ],
-    );
-  }
-
   double get _textOpacity {
     if (!widget.active) {
       return pow(_controller.value, 13).toDouble();
@@ -133,10 +99,72 @@ class _AnimatedButtonState extends State<AnimatedButton>
           ),
           child: FittedBox(
             fit: BoxFit.fitHeight,
-            child: _buildContent(curveValue),
+            child: _ButtonContent(
+              button: widget,
+              curveValue: curveValue,
+              textOpacity: _textOpacity,
+              startPadding: _leftPadding,
+              endPadding: _rightPadding,
+            ),
           ),
         ).onClick(onTap: widget.onPressed);
       },
+    );
+  }
+}
+
+class _ButtonContent extends StatelessWidget {
+  const _ButtonContent({
+    required this.button,
+    required this.curveValue,
+    required this.textOpacity,
+    required this.startPadding,
+    required this.endPadding,
+  });
+
+  final AnimatedButton button;
+  final double curveValue;
+  final double textOpacity;
+  final double startPadding;
+  final double endPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconWidget = SvgPicture.asset(
+      button.icon,
+      width: AppSize.sH22,
+      height: AppSize.sH22,
+      colorFilter: ColorFilter.mode(
+        button.active ? AppColors.white : AppColors.hintText,
+        BlendMode.srcIn,
+      ),
+    );
+    final hasText = button.text.data?.isNotEmpty ?? false;
+    if (!hasText) return iconWidget;
+    return Stack(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            iconWidget,
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              widthFactor: curveValue,
+              child: Opacity(
+                opacity: textOpacity,
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: startPadding,
+                    end: endPadding,
+                  ),
+                  child: button.text,
+                ),
+              ),
+            ),
+          ],
+        ),
+        Align(alignment: AlignmentDirectional.centerStart, child: iconWidget),
+      ],
     );
   }
 }

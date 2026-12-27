@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+/// A separator between list children.
 extension SeparatorExtension on List<Widget> {
   List<Widget> joinWith(Widget separator) {
     if (isEmpty) return [];
@@ -9,17 +10,20 @@ extension SeparatorExtension on List<Widget> {
   }
 }
 
+/// widget.onClick for a tap.
 extension OnClick on Widget {
   Widget onClick({void Function()? onTap}) {
     return GestureDetector(onTap: onTap, child: this);
   }
 }
 
+/// Spacing boxes: 8.szH and 8.szW.
 extension SizedBoxHelper on num {
   SizedBox get szH => SizedBox(height: toDouble().h);
   SizedBox get szW => SizedBox(width: toDouble().w);
 }
 
+/// widget.toSliver().
 extension SliverExtension on Widget {
   SliverToBoxAdapter toSliver() => SliverToBoxAdapter(child: this);
 }

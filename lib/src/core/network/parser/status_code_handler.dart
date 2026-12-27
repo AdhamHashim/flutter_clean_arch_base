@@ -3,38 +3,33 @@ import '../exceptions/app_exception.dart';
 class StatusCodeHandler {
   StatusCodeHandler._();
 
-  static AppException handle({
-    required int statusCode,
-    dynamic responseData,
-  }) {
+  static AppException handle({required int statusCode, dynamic responseData}) {
     final serverMsg = _extractMessage(responseData);
 
     return switch (statusCode) {
       400 => ValidationException(
-          serverMsg,
-          fields: _extractValidationFields(responseData),
-        ),
+        serverMsg,
+        fields: _extractValidationFields(responseData),
+      ),
       401 => const UnauthorizedException(),
       403 => PermissionException(serverMsg),
       404 => const NotFoundException(),
       409 => ConflictException(serverMsg),
       413 => const PayloadTooLargeException(),
       422 => UnprocessableException(
-          serverMsg,
-          errors: _extractValidationFields(responseData),
-        ),
+        serverMsg,
+        errors: _extractValidationFields(responseData),
+      ),
       429 => RateLimitException(retryAfter: _extractRetryAfter(responseData)),
       500 => const InternalServerException(),
       502 => const BadGatewayException(),
-      503 => MaintenanceException(
-          retryAfter: _extractRetryAfter(responseData),
-        ),
+      503 => MaintenanceException(retryAfter: _extractRetryAfter(responseData)),
       504 => const GatewayTimeoutException(),
       _ => ServerException(
-          serverMsg,
-          statusCode: statusCode,
-          tech: 'Unhandled status: $statusCode',
-        ),
+        serverMsg,
+        statusCode: statusCode,
+        tech: 'Unhandled status: $statusCode',
+      ),
     };
   }
 

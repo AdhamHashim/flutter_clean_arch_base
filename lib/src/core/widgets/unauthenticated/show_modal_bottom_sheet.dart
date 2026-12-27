@@ -1,13 +1,16 @@
-// ignore_for_file: deprecated_member_use
+import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../config/res/breakpoints.dart';
 import '../../shared/extensions/context_extension.dart';
 import '../../shared/extensions/text_style_extensions.dart';
 import '../../shared/extensions/widgets/widget_extentions.dart';
- 
+import '../../../config/res/config_imports.dart';
+
+/// Bottom sheet with an optional pinned header and footer.
 Future<T?> showAppModalBottomSheet<T>({
   required BuildContext context,
   required Widget child,
@@ -23,7 +26,7 @@ Future<T?> showAppModalBottomSheet<T>({
   EdgeInsets? padding,
 }) async {
   if (FocusManager.instance.primaryFocus?.hasPrimaryFocus == true) {
-    FocusScope.of(context).requestFocus(FocusNode());
+    FocusScope.of(context).unfocus();
     SystemChannels.textInput.invokeMethod('TextInput.hide');
   }
   return await showModalBottomSheet<T?>(
@@ -41,7 +44,7 @@ Future<T?> showAppModalBottomSheet<T>({
       return Container(
         width: MediaQuery.of(context).size.width,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.only(
             topLeft: Radius.circular(16.r),
             topRight: Radius.circular(16.r),
@@ -73,7 +76,7 @@ Future<T?> showAppModalBottomSheet<T>({
                               children: [
                                 GestureDetector(
                                   onTap: () => Navigator.of(context).pop(),
-                                  child: Icon(Icons.close, size: 28.sp),
+                                  child: Icon(AppIcons.close, size: 28.sp),
                                 ),
                                 8.w.szW,
                                 Text(
@@ -122,6 +125,7 @@ Future<T?> showAppModalBottomSheet<T>({
   );
 }
 
+/// Sheet that slides down from the top.
 Future<T?> showAppTopModalSheet<T>({
   required BuildContext context,
   required List<Widget> children,
@@ -134,7 +138,7 @@ Future<T?> showAppTopModalSheet<T>({
   Widget Function(BuildContext context)? footer,
 }) async {
   if (FocusManager.instance.primaryFocus?.hasPrimaryFocus == true) {
-    FocusScope.of(context).requestFocus(FocusNode());
+    FocusScope.of(context).unfocus();
     SystemChannels.textInput.invokeMethod('TextInput.hide');
   }
   return await showGeneralDialog<T?>(
@@ -165,8 +169,11 @@ Future<T?> showAppTopModalSheet<T>({
                 width: MediaQuery.of(context).size.width,
                 constraints: BoxConstraints(
                   maxHeight: MediaQuery.of(context).size.height * .92,
+                  maxWidth: AppBreakpoints.contentMaxWidth,
                 ),
-                decoration: const BoxDecoration(color: Colors.white),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                ),
                 padding:
                     padding ??
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12).r,
@@ -189,12 +196,17 @@ Future<T?> showAppTopModalSheet<T>({
                       if (hasInductor)
                         Container(
                           alignment: Alignment.center,
-                          width: MediaQuery.of(context).size.width * .25,
+                          width:
+                              math.min(
+                                MediaQuery.of(context).size.width,
+                                AppBreakpoints.contentMaxWidth,
+                              ) *
+                              .25,
                           height: 5,
-                          margin: const EdgeInsets.only(top: 4),
+                          margin: const EdgeInsetsDirectional.only(top: 4),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(4),
-                            color: const Color(0xffD6D6D6),
+                            color: Theme.of(context).colorScheme.outline,
                           ),
                         ),
                     ],

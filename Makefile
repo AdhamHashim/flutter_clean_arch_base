@@ -1,38 +1,32 @@
+FLUTTER_SDK := $(shell awk -F= '$$1 == "flutter.sdk" { print $$2 }' android/local.properties)
+FLUTTER ?= $(FLUTTER_SDK)/bin/flutter
+DART ?= $(FLUTTER_SDK)/bin/dart
+
+.PHONY: setup check format generate \
+	development production
+
 setup:
-	flutter clean && flutter pub get && cd ios  && pod update && cd -
+	"$(FLUTTER)" pub get
+	@for f in development production; do [ -f env/$$f.env ] || cp env/$$f.env.example env/$$f.env; done
+	python3 .claude/guard/guard.py install
 
-build_all:
-	flutter clean && flutter pub get && cd ios  && pod update && cd .. && flutter build apk --release
-
-build:
-	flutter clean ; flutter pub get ; flutter build apk --release
-
-xcode:
-	open ios/Runner.xcworkspace
-
-test:
-	flutter test
+check:
+	"$(FLUTTER)" analyze
+	"$(FLUTTER)" test
+	python3 .claude/guard/guard.py check
 
 format:
-	dart format .
-openIos:
-	open ios/Runner.xcworkspace
+	"$(DART)" format lib test
 
-runner:
-	flutter pub run build_runner build --delete-conflicting-outputs
+generate:
+	"$(DART)" run build_runner build
+	"$(DART)" run .claude/scripts/generate_locale_keys.dart
+	"$(DART)" format lib/src/config/language/locale_keys.g.dart
 
-tr:
-	dart run generate/strings/main.dart
+development:
+	"$(FLUTTER)" run --flavor development -t lib/main/main_development.dart \
+		--dart-define-from-file=env/development.env
 
-fix:
-	dart fix --apply
-svg:
-	dart run build_runner build
-
-sha:
-	keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
-
-analyze_size: 
-	flutter clean && flutter pub get && flutter build apk --analyze-size --target-platform android-arm64
-
-
+production:
+	"$(FLUTTER)" run --flavor production -t lib/main/main_production.dart \
+		--dart-define-from-file=env/production.env

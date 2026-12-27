@@ -1,18 +1,26 @@
-import 'package:clean_arch_base/src/core/network/exceptions/app_exception.dart';
-import 'package:clean_arch_base/src/core/network/parser/status_code_handler.dart';
+import 'package:flutter_base/src/core/network/exceptions/app_exception.dart';
+import 'package:flutter_base/src/core/network/parser/status_code_handler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('StatusCodeHandler.handle', () {
     test('maps known status codes to the right exception types', () {
-      expect(StatusCodeHandler.handle(statusCode: 401),
-          isA<UnauthorizedException>());
-      expect(StatusCodeHandler.handle(statusCode: 404),
-          isA<NotFoundException>());
-      expect(StatusCodeHandler.handle(statusCode: 500),
-          isA<InternalServerException>());
-      expect(StatusCodeHandler.handle(statusCode: 503),
-          isA<MaintenanceException>());
+      expect(
+        StatusCodeHandler.handle(statusCode: 401),
+        isA<UnauthorizedException>(),
+      );
+      expect(
+        StatusCodeHandler.handle(statusCode: 404),
+        isA<NotFoundException>(),
+      );
+      expect(
+        StatusCodeHandler.handle(statusCode: 500),
+        isA<InternalServerException>(),
+      );
+      expect(
+        StatusCodeHandler.handle(statusCode: 503),
+        isA<MaintenanceException>(),
+      );
     });
 
     test('422 reads validation fields from data.items', () {
@@ -23,8 +31,8 @@ void main() {
             'items': {
               'email': ['taken'],
               'name': 'required',
-            }
-          }
+            },
+          },
         },
       );
       expect(ex, isA<UnprocessableException>());
@@ -38,8 +46,8 @@ void main() {
         statusCode: 422,
         responseData: const {
           'errors': {
-            'phone': ['invalid']
-          }
+            'phone': ['invalid'],
+          },
         },
       );
       final fields = (ex as UnprocessableException).errors;
@@ -51,8 +59,8 @@ void main() {
         statusCode: 400,
         responseData: const {
           'validation': {
-            'city': ['required']
-          }
+            'city': ['required'],
+          },
         },
       );
       expect(ex, isA<ValidationException>());

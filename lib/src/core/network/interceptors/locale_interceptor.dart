@@ -5,16 +5,11 @@ import '../../../config/language/languages.dart';
 /// Attaches `Accept-Language` to every outbound request so the backend
 /// returns localized strings (error messages, validation text, etc.).
 ///
-/// Reads the current language from [Languages.currentLanguage] which is
-/// fed by `easy_localization` via the `Go.navigatorKey` context. If the
-/// navigator hasn't been built yet (very early bootstrap requests), we
-/// simply skip the header instead of crashing.
+/// Reads the current locale from Intl, which EasyLocalization updates when
+/// the root locale changes. No BuildContext is retained by the network layer.
 class LocaleInterceptor extends Interceptor {
   @override
-  void onRequest(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) {
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     // Don't overwrite a header the caller explicitly set per-request.
     if (options.headers['Accept-Language'] == null) {
       try {
