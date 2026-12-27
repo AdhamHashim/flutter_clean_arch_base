@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../../../config/res/config_imports.dart';
 import '../../../../../shared/extensions/context_extension.dart';
 import '../../../../../shared/extensions/text_style_extensions.dart';
 import '../dropdown_layout.dart';
@@ -29,51 +28,63 @@ class DropdownItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: enabled ? 1 : 0.5,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(
-          DropdownLayout.itemBorderRadius.r,
-        ),
-        child: Container(
-          height: itemHeight,
-          padding: EdgeInsets.symmetric(
-            vertical: DropdownLayout.itemVerticalPadding.h,
-            horizontal: DropdownLayout.itemHorizontalPadding.w,
-          ),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.primary.withValues(alpha: 0.08)
-                : Colors.transparent,
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      label: label,
+      child: ExcludeSemantics(
+        child: Opacity(
+          opacity: enabled ? 1 : 0.5,
+          child: InkWell(
+            onTap: enabled ? onTap : null,
             borderRadius: BorderRadius.circular(
               DropdownLayout.itemBorderRadius.r,
             ),
-            border: Border.all(
-              color: selected
-                  ? AppColors.primary
-                  : AppColors.grey2.withValues(alpha: 0.3),
-              width: selected
-                  ? DropdownLayout.itemSelectedBorder
-                  : DropdownLayout.itemUnselectedBorder,
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: selected
-                      ? context.textStyle.s16.medium.setColor(
-                          AppColors.primary,
-                        )
-                      : context.textStyle.s16.regular.setMainTextColor,
+            child: Container(
+              height: itemHeight,
+              padding: EdgeInsets.symmetric(
+                vertical: DropdownLayout.itemVerticalPadding.h,
+                horizontal: DropdownLayout.itemHorizontalPadding.w,
+              ),
+              decoration: BoxDecoration(
+                color: selected
+                    ? Theme.of(context).colorScheme.secondary
+                          .withValues(alpha: 0.08)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(
+                  DropdownLayout.itemBorderRadius.r,
+                ),
+                border: Border.all(
+                  color: selected
+                      ? Theme.of(context).colorScheme.secondary
+                      : Theme.of(context).colorScheme.outline
+                            .withValues(alpha: 0.3),
+                  width: selected
+                      ? DropdownLayout.itemSelectedBorder
+                      : DropdownLayout.itemUnselectedBorder,
                 ),
               ),
-              SizedBox(width: DropdownLayout.itemSelectionWidgetGap.w),
-              trailing,
-            ],
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: selected
+                          ? context.textStyle.s16.medium.setColor(
+                              Theme.of(context).colorScheme.secondary,
+                            )
+                          : context.textStyle.s16.regular.setColor(
+                              Theme.of(context).colorScheme.onSurface,
+                            ),
+                    ),
+                  ),
+                  SizedBox(width: DropdownLayout.itemSelectionWidgetGap.w),
+                  trailing,
+                ],
+              ),
+            ),
           ),
         ),
       ),

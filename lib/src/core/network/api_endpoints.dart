@@ -31,8 +31,4 @@ class ApiEndpoints {
   static const String users = 'users';
   static String userById(int id) => 'users/$id';
   static const String updateProfile = 'users/profile';
-
-  // Generic resource paths — replace with real ones per project
-  static const String products = 'products';
-  static String productById(int id) => 'products/$id';
 }

@@ -5,12 +5,11 @@ import '../../../config/language/locale_keys.g.dart';
 /// Localization
 ///   [userMessage] is an **abstract getter** — each subtype maps itself to a
 ///   key from [LocaleKeys], resolved against the active locale at read time.
-///   Switching language updates rendered messages instantly. When the server
-///   supplies its own (already-localized) message it is kept in
-///   [serverMessage] and wins over the default key.
+///   Switching language updates rendered messages instantly. A server value is
+///   kept in [serverMessage] as diagnostic metadata and is never rendered
+///   directly.
 sealed class AppException implements Exception {
-  /// Server-provided message (already localized by the API). When present and
-  /// non-empty it overrides the default [LocaleKeys] message.
+  /// Untrusted server-provided metadata. It must not override [userMessage].
   final String? serverMessage;
   final String? technicalInfo;
   final int? statusCode;
@@ -34,7 +33,7 @@ sealed class AppException implements Exception {
 
 final class NetworkException extends AppException {
   const NetworkException([String? tech])
-      : super(technicalInfo: tech, retryable: true);
+    : super(technicalInfo: tech, retryable: true);
 
   @override
   String get userMessage => LocaleKeys.failureNoInternet;
@@ -42,7 +41,7 @@ final class NetworkException extends AppException {
 
 final class ConnectionTimeoutException extends AppException {
   const ConnectionTimeoutException([String? tech])
-      : super(technicalInfo: tech, retryable: true);
+    : super(technicalInfo: tech, retryable: true);
 
   @override
   String get userMessage => LocaleKeys.failureTimeout;
@@ -50,7 +49,7 @@ final class ConnectionTimeoutException extends AppException {
 
 final class SendTimeoutException extends AppException {
   const SendTimeoutException([String? tech])
-      : super(technicalInfo: tech, retryable: true);
+    : super(technicalInfo: tech, retryable: true);
 
   @override
   String get userMessage => LocaleKeys.failureTimeout;
@@ -58,15 +57,14 @@ final class SendTimeoutException extends AppException {
 
 final class ReceiveTimeoutException extends AppException {
   const ReceiveTimeoutException([String? tech])
-      : super(technicalInfo: tech, retryable: true);
+    : super(technicalInfo: tech, retryable: true);
 
   @override
   String get userMessage => LocaleKeys.failureTimeout;
 }
 
 final class BadCertificateException extends AppException {
-  const BadCertificateException([String? tech])
-      : super(technicalInfo: tech);
+  const BadCertificateException([String? tech]) : super(technicalInfo: tech);
 
   @override
   String get userMessage => LocaleKeys.failureBadCertificate;
@@ -74,7 +72,7 @@ final class BadCertificateException extends AppException {
 
 final class UnauthorizedException extends AppException {
   const UnauthorizedException([String? tech])
-      : super(technicalInfo: tech, statusCode: 401);
+    : super(technicalInfo: tech, statusCode: 401);
 
   @override
   String get userMessage => LocaleKeys.failureUnauthorized;
@@ -82,39 +80,33 @@ final class UnauthorizedException extends AppException {
 
 final class PermissionException extends AppException {
   PermissionException([String? msg, String? tech])
-      : super(serverMessage: msg, technicalInfo: tech, statusCode: 403);
+    : super(serverMessage: msg, technicalInfo: tech, statusCode: 403);
 
   @override
-  String get userMessage => serverMessage ?? LocaleKeys.failurePermissionDenied;
+  String get userMessage => LocaleKeys.failurePermissionDenied;
 }
 
 final class ValidationException extends AppException {
   final Map<String, List<String>>? fields;
-  ValidationException(
-    String? msg, {
-    this.fields,
-    String? tech,
-  }) : super(serverMessage: msg, technicalInfo: tech, statusCode: 400);
+  ValidationException(String? msg, {this.fields, String? tech})
+    : super(serverMessage: msg, technicalInfo: tech, statusCode: 400);
 
   @override
-  String get userMessage => serverMessage ?? LocaleKeys.failureValidation;
+  String get userMessage => LocaleKeys.failureValidation;
 }
 
 final class UnprocessableException extends AppException {
   final Map<String, List<String>>? errors;
-  UnprocessableException(
-    String? msg, {
-    this.errors,
-    String? tech,
-  }) : super(serverMessage: msg, technicalInfo: tech, statusCode: 422);
+  UnprocessableException(String? msg, {this.errors, String? tech})
+    : super(serverMessage: msg, technicalInfo: tech, statusCode: 422);
 
   @override
-  String get userMessage => serverMessage ?? LocaleKeys.failureValidation;
+  String get userMessage => LocaleKeys.failureValidation;
 }
 
 final class NotFoundException extends AppException {
   const NotFoundException([String? tech])
-      : super(technicalInfo: tech, statusCode: 404);
+    : super(technicalInfo: tech, statusCode: 404);
 
   @override
   String get userMessage => LocaleKeys.failureNotFound;
@@ -122,16 +114,16 @@ final class NotFoundException extends AppException {
 
 final class ConflictException extends AppException {
   ConflictException([String? msg, String? tech])
-      : super(serverMessage: msg, technicalInfo: tech, statusCode: 409);
+    : super(serverMessage: msg, technicalInfo: tech, statusCode: 409);
 
   @override
-  String get userMessage => serverMessage ?? LocaleKeys.failureConflict;
+  String get userMessage => LocaleKeys.failureConflict;
 }
 
 final class RateLimitException extends AppException {
   final Duration? retryAfter;
   RateLimitException({this.retryAfter, String? tech})
-      : super(technicalInfo: tech, statusCode: 429, retryable: true);
+    : super(technicalInfo: tech, statusCode: 429, retryable: true);
 
   @override
   String get userMessage => LocaleKeys.failureRateLimit;
@@ -139,7 +131,7 @@ final class RateLimitException extends AppException {
 
 final class PayloadTooLargeException extends AppException {
   const PayloadTooLargeException([String? tech])
-      : super(technicalInfo: tech, statusCode: 413);
+    : super(technicalInfo: tech, statusCode: 413);
 
   @override
   String get userMessage => LocaleKeys.failurePayloadTooLarge;
@@ -147,7 +139,7 @@ final class PayloadTooLargeException extends AppException {
 
 final class InternalServerException extends AppException {
   const InternalServerException([String? tech])
-      : super(technicalInfo: tech, statusCode: 500, retryable: true);
+    : super(technicalInfo: tech, statusCode: 500, retryable: true);
 
   @override
   String get userMessage => LocaleKeys.failureServer;
@@ -155,7 +147,7 @@ final class InternalServerException extends AppException {
 
 final class BadGatewayException extends AppException {
   const BadGatewayException([String? tech])
-      : super(technicalInfo: tech, statusCode: 502, retryable: true);
+    : super(technicalInfo: tech, statusCode: 502, retryable: true);
 
   @override
   String get userMessage => LocaleKeys.failureServer;
@@ -164,7 +156,7 @@ final class BadGatewayException extends AppException {
 final class MaintenanceException extends AppException {
   final Duration? retryAfter;
   MaintenanceException({this.retryAfter, String? tech})
-      : super(technicalInfo: tech, statusCode: 503, retryable: true);
+    : super(technicalInfo: tech, statusCode: 503, retryable: true);
 
   @override
   String get userMessage => LocaleKeys.failureMaintenance;
@@ -172,7 +164,7 @@ final class MaintenanceException extends AppException {
 
 final class GatewayTimeoutException extends AppException {
   const GatewayTimeoutException([String? tech])
-      : super(technicalInfo: tech, statusCode: 504, retryable: true);
+    : super(technicalInfo: tech, statusCode: 504, retryable: true);
 
   @override
   String get userMessage => LocaleKeys.failureTimeout;
@@ -180,10 +172,10 @@ final class GatewayTimeoutException extends AppException {
 
 final class ServerException extends AppException {
   ServerException(String? msg, {super.statusCode, String? tech})
-      : super(serverMessage: msg, technicalInfo: tech);
+    : super(serverMessage: msg, technicalInfo: tech);
 
   @override
-  String get userMessage => serverMessage ?? LocaleKeys.failureServer;
+  String get userMessage => LocaleKeys.failureServer;
 }
 
 final class HtmlResponseException extends AppException {

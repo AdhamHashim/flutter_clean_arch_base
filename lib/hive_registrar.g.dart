@@ -3,7 +3,7 @@
 // Check in to version control
 
 import 'package:hive_ce/hive_ce.dart';
-import 'package:clean_arch_base/src/core/network/offline/queued_operation.dart';
+import 'package:flutter_base/src/core/network/offline/queued_operation.dart';
 
 extension HiveRegistrar on HiveInterface {
   void registerAdapters() {

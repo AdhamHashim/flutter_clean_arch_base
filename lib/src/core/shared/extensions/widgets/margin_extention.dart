@@ -1,19 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../config/res/config_imports.dart';
 
+/// widget.marginAll(...) and friends, direction aware.
 extension MarginExtension on Widget {
   Widget margin(EdgeInsetsGeometry margin) {
-    return Container(
-      margin: margin,
-      child: this,
-    );
+    return Container(margin: margin, child: this);
   }
 
-  Widget marginSymmetric({
-    double? horizontal,
-    double? vertical,
-  }) {
+  Widget marginSymmetric({double? horizontal, double? vertical}) {
     return Container(
       margin: EdgeInsets.symmetric(
         horizontal: horizontal ?? ConstantManager.zeroAsDouble,
@@ -24,36 +19,19 @@ extension MarginExtension on Widget {
   }
 
   Widget marginAll(double margin) {
-    return Container(
-      margin: EdgeInsets.all(margin),
-      child: this,
-    );
-  }
-
-  Widget marginLeft(double margin) {
-    return Container(
-      margin: EdgeInsets.only(left: margin),
-      child: this,
-    );
-  }
-
-  Widget marginRight(double margin) {
-    return Container(
-      margin: EdgeInsets.only(right: margin),
-      child: this,
-    );
+    return Container(margin: EdgeInsets.all(margin), child: this);
   }
 
   Widget marginTop(double margin) {
     return Container(
-      margin: EdgeInsets.only(top: margin),
+      margin: EdgeInsetsDirectional.only(top: margin),
       child: this,
     );
   }
 
   Widget marginBottom(double margin) {
     return Container(
-      margin: EdgeInsets.only(bottom: margin),
+      margin: EdgeInsetsDirectional.only(bottom: margin),
       child: this,
     );
   }
@@ -68,23 +46,6 @@ extension MarginExtension on Widget {
   Widget marginEnd(double margin) {
     return Container(
       margin: EdgeInsetsDirectional.only(end: margin),
-      child: this,
-    );
-  }
-
-  Widget marginOnly({
-    double? left,
-    double? right,
-    double? top,
-    double? bottom,
-  }) {
-    return Container(
-      margin: EdgeInsets.only(
-        left: left ?? 0.0,
-        right: right ?? 0.0,
-        top: top ?? 0.0,
-        bottom: bottom ?? 0.0,
-      ),
       child: this,
     );
   }

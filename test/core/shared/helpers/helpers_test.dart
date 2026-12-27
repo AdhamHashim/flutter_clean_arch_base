@@ -1,4 +1,4 @@
-import 'package:clean_arch_base/src/core/shared/helpers/helpers.dart';
+import 'package:flutter_base/src/core/shared/helpers/helpers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

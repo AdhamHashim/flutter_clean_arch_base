@@ -1,24 +1,22 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-/// Dont forget to add the font to pubspec
-///
-/// - family: Riyal
-///   fonts:
-///     - asset: assets/fonts/riyal.ttf
-///
+import '../../config/language/locale_keys.g.dart';
+import '../../config/res/assets.gen.dart';
+import '../../config/res/config_imports.dart';
 
-
-const IconData saudiRiyalSymbolIconData = IconData(0xe800, fontFamily: 'Riyal');
+/// A price with the Saudi riyal symbol.
 class RiyalPriceText extends StatelessWidget {
   final String price;
   final TextStyle? priceTextStyle;
   final TextStyle? currencyTextStyle;
 
-  const RiyalPriceText(
-      {super.key,
-      required this.price,
-      this.priceTextStyle,
-      this.currencyTextStyle});
+  const RiyalPriceText({
+    super.key,
+    required this.price,
+    this.priceTextStyle,
+    this.currencyTextStyle,
+  });
 
   bool checkIfPriceOnly() {
     final regx = RegExp(r'(\d+\.\d+)');
@@ -35,39 +33,36 @@ class RiyalPriceText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RichText(
-        textHeightBehavior: const TextHeightBehavior(
-          applyHeightToFirstAscent: false,
-          applyHeightToLastDescent: false,
-        ),
-        text: TextSpan(
-
-      children: [
-        TextSpan(
-          text: "${getPrice()} ",
-              style: priceTextStyle,
-        ),
-        WidgetSpan(
-          child: Text(
-                String.fromCharCode(saudiRiyalSymbolIconData.codePoint),
-                style: (currencyTextStyle?.copyWith(
-                  fontFamily: saudiRiyalSymbolIconData.fontFamily,
-                ) ??
-                priceTextStyle?.copyWith(
-                  fontFamily: saudiRiyalSymbolIconData.fontFamily,
-                ) ??
-                TextStyle(
-                  fontFamily: saudiRiyalSymbolIconData.fontFamily,
-                        ))
-                    .copyWith(height: 1
-                ),
+    final priceStyle = DefaultTextStyle.of(context).style.merge(priceTextStyle);
+    final symbolStyle = priceStyle.merge(currencyTextStyle);
+    // The symbol stands on the baseline at about the height of the digits.
+    final height = (symbolStyle.fontSize ?? 14) * 0.75;
+    return Text.rich(
+      textHeightBehavior: const TextHeightBehavior(
+        applyHeightToFirstAscent: false,
+        applyHeightToLastDescent: false,
+      ),
+      TextSpan(
+        children: [
+          TextSpan(text: '${getPrice()} ', style: priceTextStyle),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.aboveBaseline,
+            baseline: TextBaseline.alphabetic,
+            child: SvgPicture.asset(
+              AppAssets.svg.baseSvg.saudiRiyal.path,
+              height: height,
+              semanticsLabel: LocaleKeys.currencySar,
+              colorFilter: ColorFilter.mode(
+                symbolStyle.color ?? AppColors.main,
+                BlendMode.srcIn,
+              ),
+            ),
           ),
-        ),
-      ],
-    ));
+        ],
+      ),
+    );
   }
 }
-
 
 extension RiyalPrice on Text {
   Widget withRiyalPrice({
@@ -81,10 +76,12 @@ extension RiyalPrice on Text {
     return RiyalPriceText(
       price: data.toString(),
       priceTextStyle: finalPriceColor != null
-          ? style?.copyWith(color: finalPriceColor) ?? TextStyle(color: finalPriceColor)
+          ? style?.copyWith(color: finalPriceColor) ??
+                TextStyle(color: finalPriceColor)
           : style,
       currencyTextStyle: finalCurrencyColor != null
-          ? style?.copyWith(color: finalCurrencyColor) ?? TextStyle(color: finalCurrencyColor)
+          ? style?.copyWith(color: finalCurrencyColor) ??
+                TextStyle(color: finalCurrencyColor)
           : style,
     );
   }

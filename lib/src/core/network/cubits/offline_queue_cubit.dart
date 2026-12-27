@@ -25,16 +25,18 @@ class OfflineQueueState extends Equatable {
 
 class OfflineQueueCubit extends Cubit<OfflineQueueState> {
   OfflineQueueCubit()
-      : super(OfflineQueueState(
+    : super(
+        OfflineQueueState(
           pending: OfflineQueueManager().pendingCount,
           status: SyncStatus.idle,
-        )) {
-    _pendingSub = OfflineQueueManager()
-        .pendingStream
-        .listen((n) => emit(state.copyWith(pending: n)));
-    _statusSub = OfflineQueueManager()
-        .statusStream
-        .listen((s) => emit(state.copyWith(status: s)));
+        ),
+      ) {
+    _pendingSub = OfflineQueueManager().pendingStream.listen(
+      (n) => emit(state.copyWith(pending: n)),
+    );
+    _statusSub = OfflineQueueManager().statusStream.listen(
+      (s) => emit(state.copyWith(status: s)),
+    );
   }
 
   late final StreamSubscription<int> _pendingSub;

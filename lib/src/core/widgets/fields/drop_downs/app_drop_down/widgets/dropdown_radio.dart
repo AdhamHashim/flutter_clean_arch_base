@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../../../config/res/config_imports.dart';
 import '../dropdown_layout.dart';
 
 /// Radio circle used in single-select dropdowns.
@@ -18,7 +17,9 @@ class DropdownRadio extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: selected ? AppColors.primary : AppColors.grey1,
+          color: selected
+              ? Theme.of(context).colorScheme.secondary
+              : Theme.of(context).colorScheme.outlineVariant,
           width: DropdownLayout.radioBorderWidth,
         ),
       ),
@@ -27,9 +28,9 @@ class DropdownRadio extends StatelessWidget {
               child: Container(
                 width: DropdownLayout.radioInnerSize.w,
                 height: DropdownLayout.radioInnerSize.w,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.primary,
+                  color: Theme.of(context).colorScheme.secondary,
                 ),
               ),
             )

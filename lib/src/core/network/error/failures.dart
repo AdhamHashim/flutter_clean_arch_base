@@ -16,8 +16,10 @@ import '../exceptions/app_exception.dart';
 ///   to a key from [LocaleKeys] and the string is resolved against the
 ///   current locale at read time. Switching language at runtime updates
 ///   any rendered failure instantly — no rebuild of the Failure object.
-///   A few subtypes accept an explicit override (e.g. server-returned
-///   validation message) which trumps the default key.
+///   Failures the user can act on (validation, permission, conflict, account
+///   state) show the server's `msg`, which the backend contract localizes; the
+///   generic key is used when it is empty or does not look like a message.
+///   Server, parsing and unknown errors never show server text.
 sealed class Failure extends Equatable {
   /// Localized message safe to surface in the UI. Resolved against the
   /// active locale every time it is read.
@@ -33,16 +35,19 @@ sealed class Failure extends Equatable {
   /// Whether retrying makes sense (drives the "إعادة المحاولة" button).
   final bool retryable;
 
-  const Failure({
-    this.technical,
-    this.statusCode,
-    this.retryable = false,
-  });
+  const Failure({this.technical, this.statusCode, this.retryable = false});
 
   // Compared by `runtimeType` instead of `userMessage` so two instances of
   // the same Failure are equal regardless of the active locale.
   @override
   List<Object?> get props => [runtimeType, technical, statusCode, retryable];
+
+  static String _serverMessageOr(String? message, String fallback) {
+    final text = message?.trim() ?? '';
+    final readable =
+        text.isNotEmpty && text.length <= 200 && !text.contains('<');
+    return readable ? text : fallback;
+  }
 
   @override
   String toString() =>
@@ -83,15 +88,17 @@ final class UnauthorizedFailure extends Failure {
 }
 
 final class PermissionFailure extends Failure {
-  /// Optional server-supplied message that overrides the default key.
+  /// The server's message.
   final String? customMessage;
 
   const PermissionFailure({this.customMessage, super.technical})
-      : super(statusCode: 403);
+    : super(statusCode: 403);
 
   @override
-  String get userMessage =>
-      customMessage ?? LocaleKeys.failurePermissionDenied;
+  String get userMessage => Failure._serverMessageOr(
+    customMessage,
+    LocaleKeys.failurePermissionDenied,
+  );
 
   @override
   List<Object?> get props => [...super.props, customMessage];
@@ -110,10 +117,11 @@ final class ConflictFailure extends Failure {
   final String? customMessage;
 
   const ConflictFailure({this.customMessage, super.technical})
-      : super(statusCode: 409);
+    : super(statusCode: 409);
 
   @override
-  String get userMessage => customMessage ?? LocaleKeys.failureConflict;
+  String get userMessage =>
+      Failure._serverMessageOr(customMessage, LocaleKeys.failureConflict);
 
   @override
   List<Object?> get props => [...super.props, customMessage];
@@ -132,7 +140,7 @@ final class ValidationFailure extends Failure {
   /// Per-field error map sent back by the server (Laravel/422-style).
   final Map<String, List<String>>? fields;
 
-  /// Optional server-supplied message (e.g. "Email is already in use").
+  /// The server's message. [fields] holds the per-field errors.
   final String? customMessage;
 
   const ValidationFailure({
@@ -143,7 +151,8 @@ final class ValidationFailure extends Failure {
   }) : super(statusCode: statusCode ?? 422);
 
   @override
-  String get userMessage => customMessage ?? LocaleKeys.failureValidation;
+  String get userMessage =>
+      Failure._serverMessageOr(customMessage, LocaleKeys.failureValidation);
 
   @override
   List<Object?> get props => [...super.props, customMessage, fields];
@@ -154,7 +163,7 @@ final class ValidationFailure extends Failure {
 final class RateLimitFailure extends Failure {
   final Duration? retryAfter;
   const RateLimitFailure({this.retryAfter, super.technical})
-      : super(statusCode: 429, retryable: true);
+    : super(statusCode: 429, retryable: true);
 
   @override
   String get userMessage => LocaleKeys.failureRateLimit;
@@ -166,14 +175,11 @@ final class RateLimitFailure extends Failure {
 final class ServerFailure extends Failure {
   final String? customMessage;
 
-  const ServerFailure({
-    this.customMessage,
-    super.statusCode,
-    super.technical,
-  }) : super(retryable: true);
+  const ServerFailure({this.customMessage, super.statusCode, super.technical})
+    : super(retryable: true);
 
   @override
-  String get userMessage => customMessage ?? LocaleKeys.failureServer;
+  String get userMessage => LocaleKeys.failureServer;
 
   @override
   List<Object?> get props => [...super.props, customMessage];
@@ -182,7 +188,7 @@ final class ServerFailure extends Failure {
 final class MaintenanceFailure extends Failure {
   final Duration? retryAfter;
   const MaintenanceFailure({this.retryAfter, super.technical})
-      : super(statusCode: 503, retryable: true);
+    : super(statusCode: 503, retryable: true);
 
   @override
   String get userMessage => LocaleKeys.failureMaintenance;
@@ -229,7 +235,7 @@ final class UnknownFailure extends Failure {
 /// [activationData] carries the envelope's `data` (e.g. where/how to send the
 /// activation code) so the UI can route to the OTP/activation screen.
 final class NeedActiveFailure extends Failure {
-  /// Server-supplied (already-localized) message; overrides the default key.
+  /// The server's message.
   final String? customMessage;
 
   /// The `data` payload from the envelope, passed through untouched.
@@ -242,7 +248,8 @@ final class NeedActiveFailure extends Failure {
   }) : super(statusCode: 200);
 
   @override
-  String get userMessage => customMessage ?? LocaleKeys.failureNeedActive;
+  String get userMessage =>
+      Failure._serverMessageOr(customMessage, LocaleKeys.failureNeedActive);
 
   @override
   List<Object?> get props => [...super.props, customMessage, activationData];
@@ -252,14 +259,15 @@ final class NeedActiveFailure extends Failure {
 /// the session. The UI should fold on this to clear local state and route to
 /// login.
 final class BlockedFailure extends Failure {
-  /// Server-supplied (already-localized) message; overrides the default key.
+  /// The server's message.
   final String? customMessage;
 
   const BlockedFailure({this.customMessage, super.technical})
-      : super(statusCode: 200);
+    : super(statusCode: 200);
 
   @override
-  String get userMessage => customMessage ?? LocaleKeys.blocked;
+  String get userMessage =>
+      Failure._serverMessageOr(customMessage, LocaleKeys.blocked);
 
   @override
   List<Object?> get props => [...super.props, customMessage];
@@ -272,16 +280,11 @@ final class BlockedFailure extends Failure {
 /// Translates the low-level transport [AppException] (raised inside
 /// `ResponseParser` / interceptors) into a domain-layer [Failure].
 ///
-/// Server-supplied messages on the underlying exception are forwarded as
-/// `customMessage` on the failure types that support overrides — so an
-/// API error like `{"message": "Email already in use"}` reaches the UI
-/// verbatim instead of being replaced by the localized default.
+/// UI reads [Failure.userMessage] only; it decides whether the server's text
+/// is shown.
 extension AppExceptionToFailure on AppException {
   Failure toFailure() {
     final tech = technicalInfo;
-    // Only forward a genuine server-provided message as customMessage. When
-    // null, the Failure falls back to its own localized default — so the
-    // exception's default never overrides the UI's localized string.
     final serverMsg = serverMessage;
     final exception = this;
     if (exception is NetworkException) return NetworkFailure(technical: tech);

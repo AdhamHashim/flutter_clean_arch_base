@@ -1,0 +1,6 @@
+---
+description: A feature was built or changed, or testing/QA is asked for ("اعمل تست", "راجع الفيتشر").
+alwaysApply: false
+---
+
+Read and follow `.claude/skills/feature-test/SKILL.md`.

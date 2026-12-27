@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../../../config/res/config_imports.dart';
 import '../../../../../shared/extensions/context_extension.dart';
@@ -28,12 +28,15 @@ class DropdownSheetHeader extends StatelessWidget {
             child: Text(
               title,
               style:
-                  titleStyle ?? context.textStyle.s16.bold.setMainTextColor,
+                  titleStyle ??
+                  context.textStyle.s16.bold.setColor(
+                    Theme.of(context).colorScheme.onSurface,
+                  ),
             ),
           ),
           ?trailing,
           IconButton(
-            icon: const Icon(Icons.close),
+            icon: const Icon(AppIcons.close),
             onPressed: () => Navigator.pop(context),
           ),
         ],

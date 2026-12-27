@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../config/language/languages.dart';
 import '../../../config/res/config_imports.dart';
 import 'text_style_extensions.dart';
 
+/// context.hideKeyboard().
 extension ContextExtension on BuildContext {
   void hideKeyboard() {
     FocusScope.of(this).unfocus();
@@ -36,11 +38,12 @@ extension ContextExtension on BuildContext {
 
   bool get isRight => Directionality.of(this) == TextDirection.rtl;
 
-  bool get isArabic => Languages.currentLanguage == Languages.arabic;
+  bool get isArabic => Localizations.localeOf(this).languageCode == 'ar';
 
-  bool get isEnglish => Languages.currentLanguage == Languages.english;
+  bool get isEnglish => Localizations.localeOf(this).languageCode == 'en';
 }
 
+/// Shows one subtree in another language.
 extension LanguageExtension on Widget {
   Widget overRideLocaization({
     required BuildContext context,

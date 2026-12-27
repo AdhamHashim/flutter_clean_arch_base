@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../config/res/breakpoints.dart';
 import '../../../config/res/config_imports.dart';
 
 /// Wraps Flutter's [showGeneralDialog] so feature code only worries about
@@ -24,23 +25,28 @@ Future<T?> showCustomDialog<T>(
     context: context,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierDismissible: barrierDismissible,
-    barrierColor: barrierColor ?? Colors.black.withValues(alpha: 0.5),
+    barrierColor: barrierColor ?? AppColors.black.withValues(alpha: 0.5),
     transitionDuration: transitionDuration,
-    pageBuilder: (_, _, _) {
+    pageBuilder: (dialogContext, _, _) {
       return Center(
-        child: Material(
-          color: Colors.transparent,
-          child: Container(
-            width: double.infinity,
-            margin: margin ??
-                EdgeInsets.symmetric(horizontal: AppPadding.pH20),
-            padding: padding ?? EdgeInsets.all(AppPadding.pH20),
-            decoration: BoxDecoration(
-              color: color ?? AppColors.white,
-              borderRadius:
-                  borderRadius ?? BorderRadius.circular(AppSize.sH25),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppBreakpoints.dialogMaxWidth,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              width: double.infinity,
+              margin:
+                  margin ?? EdgeInsets.symmetric(horizontal: AppPadding.pH20),
+              padding: padding ?? EdgeInsets.all(AppPadding.pH20),
+              decoration: BoxDecoration(
+                color: color ?? Theme.of(dialogContext).colorScheme.surface,
+                borderRadius:
+                    borderRadius ?? BorderRadius.circular(AppSize.sH25),
+              ),
+              child: child,
             ),
-            child: child,
           ),
         ),
       );
@@ -49,8 +55,11 @@ Future<T?> showCustomDialog<T>(
       return FadeTransition(
         opacity: anim,
         child: ScaleTransition(
-          scale: Tween<double>(begin: 0.95, end: 1.0).animate(
-            CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
+          scale: anim.drive(
+            Tween<double>(
+              begin: 0.95,
+              end: 1.0,
+            ).chain(CurveTween(curve: Curves.easeOutCubic)),
           ),
           child: child,
         ),

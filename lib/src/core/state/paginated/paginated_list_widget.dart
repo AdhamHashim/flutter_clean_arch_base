@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../../config/language/locale_keys.g.dart';
+import '../../shared/extensions/base_state.dart';
 import '../../widgets/handling_views/app_error_handler.dart';
+import '../../widgets/scaffolds/app_scrollable_fill.dart';
 import 'paginated_async_cubit.dart';
 import 'paginated_list_config.dart';
 import 'paginated_state.dart';
@@ -19,7 +21,7 @@ import 'paginated_state.dart';
 ///   PaginatedListWidget<ProductsListCubit, ProductEntity>(
 ///     itemBuilder: (_, product, i) => ProductCard(product: product),
 ///     skeletonBuilder: (_) => const ProductCardSkeleton(),
-///     emptyWidget: const EmptyWidget(title: '...', desc: '...'),
+///     emptyWidget: const AppStateView.empty(title: '...', message: '...'),
 ///     config: const PaginatedListConfig(
 ///       padding: EdgeInsets.all(12),
 ///       useSeparator: true,
@@ -115,6 +117,25 @@ class _PaginatedListWidgetState<C extends PaginatedAsyncCubit<T>, T>
 
   Future<void> _onRefresh() => _cubit.refresh();
 
+  /// Scrolling is the only thing that triggers [_onScroll]. When a page is too
+  /// short to scroll (a tall screen, a small page size) there are no scroll
+  /// events, so the remaining pages would never load. After the frame, keep
+  /// loading while the content does not yet fill the viewport.
+  ///
+  /// Only a settled `success` state qualifies: after a failed load-more the
+  /// user retries explicitly from the inline error tile, otherwise this would
+  /// retry in a loop.
+  void _scheduleViewportFill(PaginatedState<T> state) {
+    if (!state.status.isSuccess || !_cubit.canLoadMore) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      if (_scrollController.position.maxScrollExtent > 0) return;
+      if (_cubit.state.status.isSuccess && _cubit.canLoadMore) {
+        _cubit.loadMore();
+      }
+    });
+  }
+
   // ════════════════════════════════════════════════════════════════
   // Build
   // ════════════════════════════════════════════════════════════════
@@ -134,7 +155,7 @@ class _PaginatedListWidgetState<C extends PaginatedAsyncCubit<T>, T>
         if (state.isInitialError) {
           final fallback = AppErrorHandler(
             failure: state.failure!,
-            onRetry: _onRefresh,
+            onRetry: _cubit.reload,
           );
           return _wrapRefresh(
             widget.errorBuilder?.call(context, state.failure) ?? fallback,
@@ -145,15 +166,13 @@ class _PaginatedListWidgetState<C extends PaginatedAsyncCubit<T>, T>
         // Empty success.
         if (state.data.items.isEmpty) {
           return _wrapRefresh(
-            widget.emptyWidget ??
-                Center(
-                  child: Text(LocaleKeys.errorExceptionNotContain),
-                ),
+            widget.emptyWidget ?? Center(child: Text(LocaleKeys.listEmpty)),
             needsScrollable: true,
           );
         }
 
         // Populated list.
+        _scheduleViewportFill(state);
         return _wrapRefresh(_buildListView(state));
       },
     );
@@ -165,7 +184,9 @@ class _PaginatedListWidgetState<C extends PaginatedAsyncCubit<T>, T>
 
   Widget _buildListView(PaginatedState<T> state) {
     final isLoadingMore = state.isLoadingMore;
-    final itemCount = state.data.items.length + (isLoadingMore ? 1 : 0) +
+    final itemCount =
+        state.data.items.length +
+        (isLoadingMore ? 1 : 0) +
         (state.hasInlineError ? 1 : 0);
 
     switch (widget.config.viewType) {
@@ -223,8 +244,8 @@ class _PaginatedListWidgetState<C extends PaginatedAsyncCubit<T>, T>
       shrinkWrap: widget.config.shrinkWrap,
       reverse: widget.config.reverse,
       primary: widget.config.primary,
-      gridDelegate: widget.config.gridDelegate ??
-          PaginatedListConfig.defaultGridDelegate,
+      gridDelegate:
+          widget.config.gridDelegate ?? PaginatedListConfig.defaultGridDelegate,
       itemCount: itemCount,
       itemBuilder: (ctx, i) => _row(ctx, state, i),
     );
@@ -239,7 +260,7 @@ class _PaginatedListWidgetState<C extends PaginatedAsyncCubit<T>, T>
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
           child: AppErrorHandler(
             failure: state.failure!,
-            onRetry: _cubit.loadMore,
+            onRetry: _cubit.retry,
             compact: true,
           ),
         );
@@ -266,7 +287,8 @@ class _PaginatedListWidgetState<C extends PaginatedAsyncCubit<T>, T>
         shrinkWrap: widget.config.shrinkWrap,
         reverse: widget.config.reverse,
         primary: widget.config.primary,
-        gridDelegate: widget.config.gridDelegate ??
+        gridDelegate:
+            widget.config.gridDelegate ??
             PaginatedListConfig.defaultGridDelegate,
         itemCount: widget.skeletonItemCount,
         itemBuilder: (ctx, _) => widget.skeletonBuilder!(ctx),
@@ -281,8 +303,7 @@ class _PaginatedListWidgetState<C extends PaginatedAsyncCubit<T>, T>
         reverse: widget.config.reverse,
         primary: widget.config.primary,
         itemCount: widget.skeletonItemCount,
-        separatorBuilder: (_, _) =>
-            widget.config.separator ?? const Divider(),
+        separatorBuilder: (_, _) => widget.config.separator ?? const Divider(),
         itemBuilder: (ctx, _) => widget.skeletonBuilder!(ctx),
       );
     }
@@ -304,12 +325,7 @@ class _PaginatedListWidgetState<C extends PaginatedAsyncCubit<T>, T>
     // Non-scrollable bodies (empty/error) need a scrollable parent for
     // the pull-to-refresh gesture to register.
     final scrollableChild = needsScrollable
-        ? CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverFillRemaining(hasScrollBody: false, child: child),
-            ],
-          )
+        ? AppScrollableFill(child: child)
         : child;
 
     return RefreshIndicator(

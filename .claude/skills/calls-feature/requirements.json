@@ -1,0 +1,274 @@
+{
+ "requirements": [
+  {
+   "id": "K01-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Provider SDK is confined to the data layer behind a call engine interface"
+  },
+  {
+   "id": "K02-01",
+   "when": "core",
+   "verify": "test",
+   "text": "The join token comes from the backend; no app sign, server secret or certificate ships in the app"
+  },
+  {
+   "id": "K02-02",
+   "when": "core",
+   "verify": "test",
+   "text": "The token is renewed before it expires and a rejected token shows a typed error"
+  },
+  {
+   "id": "K03-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Microphone is requested when a call starts, not at app launch"
+  },
+  {
+   "id": "K03-02",
+   "when": "video",
+   "verify": "test",
+   "text": "Camera is requested only for video; a voice call never asks for it"
+  },
+  {
+   "id": "K03-03",
+   "when": "core",
+   "verify": "test",
+   "text": "A denied permission is explained and offers to open settings"
+  },
+  {
+   "id": "K04-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Connecting, waiting, connected, reconnecting, ended and failed are distinct states"
+  },
+  {
+   "id": "K04-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Joining twice (double tap, repeated push) creates one call"
+  },
+  {
+   "id": "K04-03",
+   "when": "core",
+   "verify": "test",
+   "text": "The duration timer starts when the other side joins"
+  },
+  {
+   "id": "K04-04",
+   "when": "core",
+   "verify": "test",
+   "text": "Hang up leaves the room and releases engine, camera and microphone, also on screen dispose and logout"
+  },
+  {
+   "id": "K04-05",
+   "when": "core",
+   "verify": "test",
+   "text": "The other side ending closes the call screen and any floating window"
+  },
+  {
+   "id": "K05-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Mute, and a muted indicator for the other side"
+  },
+  {
+   "id": "K05-02",
+   "when": "core",
+   "verify": "real",
+   "text": "Speaker, earpiece, wired and Bluetooth routing follow the user's choice and device changes"
+  },
+  {
+   "id": "K05-03",
+   "when": "video",
+   "verify": "test",
+   "text": "Camera on/off with an avatar in its place, for both sides"
+  },
+  {
+   "id": "K05-04",
+   "when": "video",
+   "verify": "real",
+   "text": "Switching front and back camera; the own preview is mirrored"
+  },
+  {
+   "id": "K05-05",
+   "when": "video",
+   "verify": "real",
+   "text": "Video renders both ways with correct orientation and aspect ratio"
+  },
+  {
+   "id": "K06-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Network loss shows reconnecting, recovers by itself and ends after a timeout"
+  },
+  {
+   "id": "K06-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Weak network is shown to the user"
+  },
+  {
+   "id": "K07-01",
+   "when": "core",
+   "verify": "real",
+   "text": "A cellular call or another audio app interrupts safely: leaves or holds on this device without ending the session for the other side"
+  },
+  {
+   "id": "K07-02",
+   "when": "core",
+   "verify": "test",
+   "text": "A force-quit or crash does not leave a ghost call; the call can be rejoined"
+  },
+  {
+   "id": "K08-01",
+   "when": "core",
+   "verify": "real",
+   "text": "Audio continues both ways in the background and with the screen locked"
+  },
+  {
+   "id": "K08-02",
+   "when": "core",
+   "verify": "real",
+   "text": "Android: foreground service with the right types and an ongoing notification that returns to the call"
+  },
+  {
+   "id": "K08-03",
+   "when": "video",
+   "verify": "real",
+   "text": "The screen stays awake during video"
+  },
+  {
+   "id": "K08-04",
+   "when": "core",
+   "verify": "real",
+   "text": "A voice call on the earpiece turns the screen off near the face"
+  },
+  {
+   "id": "K09-01",
+   "when": "video",
+   "verify": "real",
+   "text": "iOS Picture in Picture shows the other side's video when the user leaves the app"
+  },
+  {
+   "id": "K09-02",
+   "when": "video",
+   "verify": "real",
+   "text": "Android Picture in Picture does the same"
+  },
+  {
+   "id": "K09-03",
+   "when": "video",
+   "verify": "real",
+   "text": "Tapping the floating window returns to the call with video and camera resumed"
+  },
+  {
+   "id": "K09-04",
+   "when": "video",
+   "verify": "real",
+   "text": "Closing the floating window leaves on this device only; the session is not ended and can be rejoined"
+  },
+  {
+   "id": "K09-05",
+   "when": "video",
+   "verify": "real",
+   "text": "The floating window closes by itself when the call ends"
+  },
+  {
+   "id": "K09-06",
+   "when": "video",
+   "verify": "real",
+   "text": "Where the OS or provider cannot capture the camera in the background, it pauses, audio continues and the other side sees it paused"
+  },
+  {
+   "id": "K09-07",
+   "when": "core",
+   "verify": "test",
+   "text": "Navigating inside the app keeps the call in a minimized window or bar that returns to it"
+  },
+  {
+   "id": "K10-01",
+   "when": "ringing",
+   "verify": "real",
+   "text": "An incoming call rings when the app is in the foreground, background or killed"
+  },
+  {
+   "id": "K10-02",
+   "when": "ringing",
+   "verify": "real",
+   "text": "iOS uses a PushKit VoIP push and reports every one to CallKit at once"
+  },
+  {
+   "id": "K10-03",
+   "when": "ringing",
+   "verify": "real",
+   "text": "Android shows a full-screen call notification on the lock screen, with a working fallback when not allowed"
+  },
+  {
+   "id": "K10-04",
+   "when": "ringing",
+   "verify": "real",
+   "text": "Accept and decline work from the system UI and open the right call"
+  },
+  {
+   "id": "K10-05",
+   "when": "ringing",
+   "verify": "test",
+   "text": "Caller cancel, no answer, decline and busy end the ringing on both sides"
+  },
+  {
+   "id": "K10-06",
+   "when": "ringing",
+   "verify": "test",
+   "text": "A missed call is shown and opens its conversation or history"
+  },
+  {
+   "id": "K10-07",
+   "when": "ringing",
+   "verify": "test",
+   "text": "Answering on one device stops ringing on the others"
+  },
+  {
+   "id": "K11-01",
+   "when": "group",
+   "verify": "test",
+   "text": "Participants join and leave with a layout that reflows"
+  },
+  {
+   "id": "K11-02",
+   "when": "group",
+   "verify": "test",
+   "text": "The active speaker and each mute state are visible"
+  },
+  {
+   "id": "K12-01",
+   "when": "core",
+   "verify": "device",
+   "text": "Call screens match the design; without one they follow WhatsApp and the project's tokens"
+  },
+  {
+   "id": "K12-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Arabic and English, RTL and LTR, with semantic labels on every control"
+  },
+  {
+   "id": "K12-03",
+   "when": "core",
+   "verify": "device",
+   "text": "Tablet and iPad layouts, both orientations"
+  },
+  {
+   "id": "K13-01",
+   "when": "core",
+   "verify": "test",
+   "text": "Usage descriptions, permissions and background modes are exactly what the calls use; iOS voip only with real PushKit incoming calls"
+  },
+  {
+   "id": "K13-02",
+   "when": "core",
+   "verify": "test",
+   "text": "Store notes are written: App Review steps with a demo account, Google Play foreground service and full-screen declarations, privacy data, and CallKit's China restriction when CallKit is used"
+  }
+ ]
+}

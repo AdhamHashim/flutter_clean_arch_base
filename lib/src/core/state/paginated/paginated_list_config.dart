@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../config/res/config_imports.dart';
 
@@ -13,7 +13,7 @@ enum PaginatedListViewType { list, grid }
 ///   - vertical [ListViewType.list] view
 ///   - pull-to-refresh **on**
 ///   - no separator, no padding — caller picks
-///   - 2-column grid when [viewType] = grid
+///   - grid of at least 2 columns when [viewType] = grid
 class PaginatedListConfig {
   // ── Layout ──────────────────────────────────────────────────────
   final PaginatedListViewType viewType;
@@ -92,17 +92,18 @@ class PaginatedListConfig {
       enableRefresh: enableRefresh ?? this.enableRefresh,
       refreshIndicatorColor:
           refreshIndicatorColor ?? this.refreshIndicatorColor,
-      refreshIndicatorBackgroundColor: refreshIndicatorBackgroundColor ??
+      refreshIndicatorBackgroundColor:
+          refreshIndicatorBackgroundColor ??
           this.refreshIndicatorBackgroundColor,
       refreshIndicatorDisplacement:
           refreshIndicatorDisplacement ?? this.refreshIndicatorDisplacement,
     );
   }
 
-  /// Default 2-column grid delegate when none is supplied.
+  /// Default grid: two columns on a phone, more as the window widens.
   static SliverGridDelegate get defaultGridDelegate =>
-      SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
+      SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 240,
         childAspectRatio: 1.0,
         crossAxisSpacing: AppPadding.pH8,
         mainAxisSpacing: AppPadding.pH8,

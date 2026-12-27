@@ -15,10 +15,14 @@ class PaginatedState<T> extends Equatable {
   final BaseStatus status;
   final Failure? failure;
 
+  /// A local copy is on screen while the server answer is still coming.
+  final bool isRefreshing;
+
   const PaginatedState({
     required this.data,
     this.status = BaseStatus.initial,
     this.failure,
+    this.isRefreshing = false,
   });
 
   factory PaginatedState.initial() {
@@ -43,15 +47,17 @@ class PaginatedState<T> extends Equatable {
     PaginatedData<T>? data,
     BaseStatus? status,
     Failure? failure,
+    bool? isRefreshing,
     bool clearFailure = false,
   }) {
     return PaginatedState<T>(
       data: data ?? this.data,
       status: status ?? this.status,
       failure: clearFailure ? null : failure ?? this.failure,
+      isRefreshing: isRefreshing ?? this.isRefreshing,
     );
   }
 
   @override
-  List<Object?> get props => [data, status, failure];
+  List<Object?> get props => [data, status, failure, isRefreshing];
 }

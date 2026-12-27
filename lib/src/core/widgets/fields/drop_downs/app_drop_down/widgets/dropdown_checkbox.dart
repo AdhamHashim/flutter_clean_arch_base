@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../../config/res/config_imports.dart';
@@ -21,16 +21,20 @@ class DropdownCheckbox extends StatelessWidget {
           DropdownLayout.checkboxBorderRadius.r,
         ),
         border: Border.all(
-          color: selected ? AppColors.primary : AppColors.grey1,
+          color: selected
+              ? Theme.of(context).colorScheme.secondary
+              : Theme.of(context).colorScheme.outlineVariant,
           width: DropdownLayout.radioBorderWidth.w,
         ),
-        color: selected ? AppColors.primary : Colors.transparent,
+        color: selected
+            ? Theme.of(context).colorScheme.secondary
+            : Colors.transparent,
       ),
       child: selected
           ? Icon(
-              Icons.check,
+              AppIcons.check,
               size: DropdownLayout.checkboxIconSize.w,
-              color: AppColors.white,
+              color: Theme.of(context).colorScheme.onSecondary,
             )
           : null,
     );

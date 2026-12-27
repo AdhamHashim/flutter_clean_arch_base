@@ -1,0 +1,298 @@
+{
+  "lib/src/config/themes/app_theme.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "51429474a23a771a"
+  },
+  "lib/src/core/widgets/badge_icon_widget.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "133270a628eb2096"
+  },
+  "lib/src/core/widgets/buttons/app_button.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "e99e1428dd64209e"
+  },
+  "lib/src/core/widgets/carousel/custom_image_carousel.dart": {
+    "by": "template",
+    "hash": "4091052ca0e8ab6a"
+  },
+  "lib/src/core/widgets/custom_html_widget.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "e55cebb464e980b6"
+  },
+  "lib/src/core/widgets/custom_messages.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "5e19f3cd990613b1"
+  },
+  "lib/src/core/widgets/custom_widget_validator.dart": {
+    "by": "template",
+    "hash": "9ff3947f1b524b52"
+  },
+  "lib/src/core/widgets/dialogs/adaptive_alert.dart": {
+    "by": "template",
+    "hash": "f4f5247917f28088"
+  },
+  "lib/src/core/widgets/dialogs/confirm_dialog.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "93e3b53bbbe0dd53"
+  },
+  "lib/src/core/widgets/dialogs/success_dialog.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "cc2b42c7f4371eaa"
+  },
+  "lib/src/core/widgets/dialogs/visitor_pop_up.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "f644250757ff2819"
+  },
+  "lib/src/core/widgets/exception_view.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "e38fed8dc748357d"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/app_dropdown.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "9a82b5d114f52d47"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/app_dropdown_sheet_lists.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "e916966a4fa676ac"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/app_dropdown_sheet_parts.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "95787593e4134421"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/app_dropdown_sheets.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "d973ebb5eb13b52b"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/app_dropdown_trigger.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "1c0cca9674f0423c"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/dropdown_layout.dart": {
+    "by": "template",
+    "hash": "7a1cd36b17390919"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/widgets/dropdown_checkbox.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "6e1aed152d1725f9"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/widgets/dropdown_confirm_button.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "81550de9a7e81849"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/widgets/dropdown_drag_handle.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "5cfb32c48fce3456"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/widgets/dropdown_item_tile.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "b829c3730a7ee4e0"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/widgets/dropdown_radio.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "63570a45b99d5244"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/widgets/dropdown_sheet_container.dart": {
+    "by": "template",
+    "hash": "dc9ff606cc42e061"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/widgets/dropdown_sheet_header.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "ba8187a15d3c2a38"
+  },
+  "lib/src/core/widgets/fields/drop_downs/app_drop_down/widgets/widgets.dart": {
+    "by": "template",
+    "hash": "9fe4b8f5888ed1b8"
+  },
+  "lib/src/core/widgets/fields/text_fields/default_text_field.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "75feb2ec60d8052a"
+  },
+  "lib/src/core/widgets/handling_views/app_error_handler.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "0afee81f0dc219e3"
+  },
+  "lib/src/core/widgets/handling_views/app_state_view.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "9cedf8b907ca5391"
+  },
+  "lib/src/core/widgets/icon_widget.dart": {
+    "by": "template",
+    "hash": "13005f447349eb35"
+  },
+  "lib/src/core/widgets/image_picker/app_image_picker_field.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "bcc804ba3ace628a"
+  },
+  "lib/src/core/widgets/image_picker/app_image_picker_models.dart": {
+    "by": "template",
+    "hash": "18e25e08de400dc3"
+  },
+  "lib/src/core/widgets/image_picker/app_image_picker_service.dart": {
+    "by": "template",
+    "hash": "85c0538913958a99"
+  },
+  "lib/src/core/widgets/image_picker/image_picker.dart": {
+    "by": "template",
+    "hash": "d3d888d2581649b9"
+  },
+  "lib/src/core/widgets/image_picker/plugin_app_image_picker_service.dart": {
+    "by": "template",
+    "hash": "b7c76a769e535e7b"
+  },
+  "lib/src/core/widgets/image_widgets/cached_image.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "25dc9fc5e871b8e4"
+  },
+  "lib/src/core/widgets/image_widgets/custom_avatar.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "b8c9528fe0d1bfd1"
+  },
+  "lib/src/core/widgets/image_widgets/image_fallback.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "e5c98a1a2e296288"
+  },
+  "lib/src/core/widgets/media/app_media.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "81ec90e667034b8b"
+  },
+  "lib/src/core/widgets/media/app_media_file_svg.dart": {
+    "by": "template",
+    "hash": "62f130a81e442878"
+  },
+  "lib/src/core/widgets/media/app_media_file_svg_io.dart": {
+    "by": "template",
+    "hash": "48b392b1fec43a39"
+  },
+  "lib/src/core/widgets/media/app_media_file_svg_unsupported.dart": {
+    "by": "template",
+    "hash": "daa56df3dc4d049b"
+  },
+  "lib/src/core/widgets/media/app_media_models.dart": {
+    "by": "template",
+    "hash": "b111bad2489a96cd"
+  },
+  "lib/src/core/widgets/media/app_media_video_view.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "c9bea53ca3b9382b"
+  },
+  "lib/src/core/widgets/media/app_media_viewer_page.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "98628ef343122036"
+  },
+  "lib/src/core/widgets/media/app_video_controller.dart": {
+    "by": "template",
+    "hash": "1cb918a3f25b12b5"
+  },
+  "lib/src/core/widgets/media/media.dart": {
+    "by": "template",
+    "hash": "3c954afc330daed7"
+  },
+  "lib/src/core/widgets/navigation_bar/animated_button.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "13be8a701d9085e6"
+  },
+  "lib/src/core/widgets/navigation_bar/custom_navigation_bar.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "45f5ef009476bf0c"
+  },
+  "lib/src/core/widgets/navigation_bar/navigation_bar.dart": {
+    "by": "template",
+    "hash": "ba8ccdd69ea8af57"
+  },
+  "lib/src/core/widgets/navigation_bar/navigation_bar_entity.dart": {
+    "by": "template",
+    "hash": "a8c87b37aa8a3058"
+  },
+  "lib/src/core/widgets/offline_sync_banner.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "ef040517274e3699"
+  },
+  "lib/src/core/widgets/otp/app_otp_field.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "d43b3bb790afeb22"
+  },
+  "lib/src/core/widgets/otp/otp_resend_row.dart": {
+    "by": "template",
+    "hash": "250992a001aee061"
+  },
+  "lib/src/core/widgets/pickers/custom_date_picker.dart": {
+    "by": "template",
+    "hash": "7ec1e9da1958c558"
+  },
+  "lib/src/core/widgets/pickers/custom_dialog.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "4cf3ce4e81bee331"
+  },
+  "lib/src/core/widgets/pickers/default_bottom_sheet.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "4a724753b761ead2"
+  },
+  "lib/src/core/widgets/responsive/app_adaptive_list.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "2281219ecd202a17"
+  },
+  "lib/src/core/widgets/responsive/app_content_bound.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "0cff0d4d4dae67de"
+  },
+  "lib/src/core/widgets/responsive/app_screen_scale.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "6d778d4ef8c9ad14"
+  },
+  "lib/src/core/widgets/riyal_price_text.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "ffdbbe17c91da306"
+  },
+  "lib/src/core/widgets/scaffolds/app_page_shell.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "dc95aa2b930c5372"
+  },
+  "lib/src/core/widgets/scaffolds/app_scrollable_fill.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "925e5f73e87ebfd0"
+  },
+  "lib/src/core/widgets/scaffolds/scaffolds.dart": {
+    "by": "template",
+    "hash": "6f7438cc27a3cb5e"
+  },
+  "lib/src/core/widgets/unauthenticated/show_modal_bottom_sheet.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "563b8388200c9698"
+  },
+  "lib/src/core/widgets/unauthenticated/unauthenticated_bottomsheet.dart": {
+    "by": "owner waiver: base widgets, no Figma",
+    "hash": "a40e4a957397a4d6"
+  },
+  "lib/src/features/products/presentation/view/product_details_screen.dart": {
+    "by": "template",
+    "hash": "a71b77ff8ea357ca"
+  },
+  "lib/src/features/products/presentation/view/products_screen.dart": {
+    "by": "template",
+    "hash": "feac8defc1dc071f"
+  },
+  "lib/src/features/products/presentation/widgets/product_card.dart": {
+    "by": "template",
+    "hash": "4233d1d3964a5fa5"
+  },
+  "lib/src/features/products/presentation/widgets/product_delete_dialog.dart": {
+    "by": "template",
+    "hash": "7df9fbe012e4ff5c"
+  },
+  "lib/src/features/products/presentation/widgets/product_details_body.dart": {
+    "by": "template",
+    "hash": "44ed1a1975f61cf1"
+  },
+  "lib/src/features/products/presentation/widgets/products_body.dart": {
+    "by": "template",
+    "hash": "3bb16579297f172b"
+  },
+  "lib/src/features/products/presentation/widgets/products_filter_sheet.dart": {
+    "by": "template",
+    "hash": "a0d636513d0d8088"
+  },
+  "lib/src/features/products/presentation/widgets/products_search_field.dart": {
+    "by": "template",
+    "hash": "954f49875cc9a41e"
+  }
+}

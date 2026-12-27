@@ -8,19 +8,18 @@ class PageRouterBuilder {
 
   PageRouterCreator _creator = CustomPageRouterCreator();
 
-  void initAppRouter({
-    PlatformConfig? config,
-  }) {
-    final platform = Platform.operatingSystem;
-    switch (platform) {
-      case 'android':
+  void initAppRouter({PlatformConfig? config}) {
+    // defaultTargetPlatform (not dart:io) so this also runs on the web.
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
         _creator = config?.android ?? MaterialPageRouterCreator();
         break;
-      case 'ios':
+      case TargetPlatform.iOS:
         _creator = config?.ios ?? CupertinoPageRouterCreator();
         break;
-      case 'windows':
-        _creator = config?.web ??
+      case TargetPlatform.windows:
+        _creator =
+            config?.web ??
             CustomPageRouterCreator(parentTransition: TransitionType.fade);
         break;
       default:
@@ -47,9 +46,5 @@ class PlatformConfig {
   final PageRouterCreator? android;
   final PageRouterCreator? ios;
   final PageRouterCreator? web;
-  PlatformConfig({
-    this.android,
-    this.ios,
-    this.web,
-  });
+  PlatformConfig({this.android, this.ios, this.web});
 }

@@ -1,104 +1,110 @@
-name: clean_arch_base
-description: "A new Flutter project."
+name: flutter_base
+description: "Reusable production Flutter foundation with optional integrations."
 publish_to: "none"
 version: 1.0.0+1
 
 environment:
-  sdk: ">=3.8.0 <4.0.0"
+  sdk: ">=3.14.4 <4.0.0"
+  flutter: ">=3.50.4"
 
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
 
-#--------------------- Networks & Firebase -----------------------
-  dio: ^5.7.0
-  crypto: ^3.0.6 # SHA-256 for opt-in TLS certificate pinning (DioClient)
-  pretty_dio_logger: ^1.4.0
-  firebase_core: ^4.9.0
-  firebase_remote_config: ^6.5.1
-  awesome_notifications: ^0.11.0
-  awesome_notifications_fcm: ^0.11.0
+#--------------------- Networks -----------------------
+  dio: ^5.11.1
+  crypto: ^3.0.8 # SHA-256 for opt-in TLS certificate pinning (DioClient)
+  cryptography: ^2.9.0 # AES-256-GCM authenticated offline-queue records
 
-#--------------------- Caching (Dio) + Storage (Hive CE) -----------------------
-  dio_cache_interceptor: ^3.5.0
-  # MemCacheStore (built-in to dio_cache_interceptor) is used as the cache
-  # backend — no extra package needed. Persistent cache can be added later
-  # by swapping the store in `cache_config.dart`.
-  hive_ce: ^2.13.1
-  hive_ce_flutter: ^2.3.2
+#--------------------- Storage (Hive CE) -----------------------
+  hive_ce: ^2.26.7
+  hive_ce_flutter: ^2.6.4
 
 #--------------------- Connectivity -----------------------
-  connectivity_plus: ^7.1.1
+  connectivity_plus: ^7.3.2
 
 #--------------------- Localization & Internationalization -----------------------
-  intl: 0.20.2
+  intl: 0.20.3
   easy_localization: ^3.0.8
   # easy_logger dropped — it only existed to silence easy_localization's
   # debug-mode info chatter. Not worth a transitive dependency for that.
 
 #--------------------- Tools -----------------------
-  image_picker: ^1.1.2
-  file_picker: ^10.3.1
-  image_cropper: ^9.1.0
+  image_picker: ^1.2.4
+  # 12.x removes Apache Tika from Android, supports AGP 9/Built-in Kotlin, and
+  # aligns the transitive win32 graph with optional Maps/geolocator.
+  file_picker: ^13.6.3
+  # 12.x requires TOCropViewController 3.x, which conflicts with file_picker's
+  # SwiftPM graph. 11.x still compiles against Android 36 and shares 2.x.
+  image_cropper: ^14.1.0
   flutter_html: ^3.0.0
-  video_player: ^2.9.2
-  cached_network_image: ^3.4.1
-  dropdown_search: ^6.0.2
+  video_player: ^2.14.1
+  cached_network_image: ^4.1.2
+  # Direct dependency: the session cleanup empties its disk cache on logout.
+  flutter_cache_manager: ^3.6.0
   flutter_screenutil: ^5.9.3
-  flutter_secure_storage: ^10.2.0
+  # 11.x requires Android compileSdk 37; stay on the latest compatible 10.x
+  # while Flutter stable targets Android API 36.
+  flutter_secure_storage: ^11.2.0
 
 #--------------------- State Management & Utilities -----------------------
-  equatable: ^2.0.7
-  flutter_bloc: ^9.1.1
-  get_it: ^9.2.1
+  equatable: ^3.0.0
+  flutter_bloc: ^9.1.4
+  get_it: ^9.3.0
   injectable: ^3.0.0
 
 #--------------------- UI & Animations -----------------------
   # flutter_spinkit dropped — Material 3 CircularProgressIndicator covers
   # 100% of our use-cases. carousel_slider dropped — replaced by PageView.
   # pinput dropped — no current usage; build a native OTP widget when needed.
-  flutter_svg: ^2.1.0
-  lottie: ^3.1.2
+  flutter_svg: ^2.6.0
+  lottie: ^3.8.2
   flutter_animate: ^4.5.2
   # Skeleton shimmer used by PaginatedListWidget for first-page loading.
-  skeletonizer: ^2.1.0
+  skeletonizer: ^3.0.0
 
 #--------------------- Storage & Data -----------------------
   # SecureStorage (flutter_secure_storage) is the only at-rest store —
   # everything sensitive (tokens, user payload) is encrypted on disk.
   # shared_preferences was intentionally dropped.
-  path_provider: ^2.1.4
 
 #--------------------- Sharing & Links -----------------------
-  share_plus: ^12.0.0
-  url_launcher: ^6.3.0
+  share_plus: ^13.3.1
+  url_launcher: ^6.3.3
 
 #--------------------- Reactive & Utils -----------------------
   rxdart: ^0.28.0
-  uuid: ^4.5.0
+  uuid: ^4.7.0
   dartz: ^0.10.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  mocktail: ^1.0.4
-  bloc_test: ^10.0.0
-  build_runner: ^2.4.13
-  flutter_gen_runner: ^5.4.0
-  injectable_generator: ^3.0.0
-  hive_ce_generator: ^1.10.0
+  flutter_driver:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  leak_tracker_flutter_testing: ^3.0.10
+  image_picker_platform_interface: ^2.11.2
+  mocktail: ^1.0.5
+  bloc_test: ^10.0.2
+  build_runner: ^2.16.2+1
+  flutter_gen_runner: ^5.15.1
+  injectable_generator: ^3.1.4
+  hive_ce_generator: ^1.11.3
   flutter_lints: ^6.0.0
   http_mock_adapter: ^0.6.1
 
 flutter:
   uses-material-design: true
 
+  # Folders, never single files. Flutter does not include subfolders, so each
+  # one needs its own line. Keep only files the app uses in them.
   assets:
-    - assets/svg/
-    - assets/svg/base_svg/
-    - assets/svg/app_svg/
-    - assets/fonts/
     - assets/lottie/
+    - assets/svg/base_svg/
     - assets/translations/
 
   fonts:
@@ -116,10 +122,6 @@ flutter:
           weight: 600
         - asset: assets/fonts/Beiruti-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Beiruti-ExtraBold.ttf
-          weight: 800
-        - asset: assets/fonts/Beiruti-Black.ttf
-          weight: 900
 
 flutter_gen:
   output: lib/src/config/res/

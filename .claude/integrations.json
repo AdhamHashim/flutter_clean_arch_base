@@ -1,0 +1,14 @@
+{
+  "flutter_driver": {
+    "docs": "https://docs.flutter.dev/cookbook/testing/integration/profiling",
+    "checked": "2026-12-27"
+  },
+  "integration_test": {
+    "docs": "https://docs.flutter.dev/cookbook/testing/integration/profiling",
+    "checked": "2026-12-27"
+  },
+  "leak_tracker_flutter_testing": {
+    "docs": "https://dart.googlesource.com/leak_tracker/+/refs/heads/main/doc/leak_tracking/DETECT.md",
+    "checked": "2026-12-27"
+  }
+}

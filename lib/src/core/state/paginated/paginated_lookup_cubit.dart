@@ -92,14 +92,27 @@ abstract class PaginatedLookupCubit<T> extends PaginatedAsyncCubit<T> {
   Future<void> fetch({String? key}) => fetchInitialData(filterKey: key);
 
   @override
+  Stream<Either<Failure, PaginatedData<T>>> watchPage(
+    int page, {
+    String? filterKey,
+    bool forceRemote = false,
+  }) => page != 1
+      ? super.watchPage(page, filterKey: filterKey)
+      : _source.watchFirstPage<T>(
+          endpoint: apiEndpoint(key: filterKey),
+          extraParams: extraQueryParams(key: filterKey),
+          itemsFromRoot: itemsFromRoot,
+          forceRemote: forceRemote,
+        );
+
+  @override
   Future<Either<Failure, PaginatedData<T>>> fetchPage(
     int page, {
     String? filterKey,
-  }) =>
-      _source.fetchPage<T>(
-        endpoint: apiEndpoint(key: filterKey),
-        page: page,
-        extraParams: extraQueryParams(key: filterKey),
-        itemsFromRoot: itemsFromRoot,
-      );
+  }) => _source.fetchPage<T>(
+    endpoint: apiEndpoint(key: filterKey),
+    page: page,
+    extraParams: extraQueryParams(key: filterKey),
+    itemsFromRoot: itemsFromRoot,
+  );
 }

@@ -1,0 +1,77 @@
+name: Flutter quality gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-test-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Real values come from the repository's secrets in a product.
+      - run: for f in development production; do cp env/$f.env.example env/$f.env; done
+      - run: flutter analyze
+      - run: flutter test
+      - run: python3 .claude/guard/guard.py check
+      - run: flutter build apk --debug --flavor development --dart-define-from-file=env/development.env -t lib/main/main_development.dart
+      - run: flutter build apk --debug --flavor production --dart-define-from-file=env/production.env -t lib/main/main_production.dart
+      - name: Build ARM64 release and retain Dart symbols
+        run: >-
+          flutter build apk --release --flavor production
+          --dart-define-from-file=env/production.env
+          -t lib/main/main_production.dart --target-platform android-arm64
+          --split-debug-info=build/symbols/production
+      - name: Build Play bundle and retain Dart symbols
+        run: >-
+          flutter build appbundle --release --flavor production
+          --dart-define-from-file=env/production.env
+          -t lib/main/main_production.dart
+          --split-debug-info=build/symbols/production
+      - name: Build direct-distribution ABI splits
+        run: >-
+          flutter build apk --release --flavor production
+          --dart-define-from-file=env/production.env
+          -t lib/main/main_production.dart --split-per-abi
+          --split-debug-info=build/symbols/production
+      - name: Archive release artifacts, mappings, and symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-android-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 90
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/bundle/productionRelease/*.aab
+            build/app/outputs/mapping/productionRelease/**
+            build/app/outputs/native-debug-symbols/productionRelease/**
+            build/symbols/production/**
+
+  ios-simulator:
+    runs-on: macos-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Real values come from the repository's secrets in a product.
+      - run: for f in development production; do cp env/$f.env.example env/$f.env; done
+      - run: flutter build ios --simulator --flavor development --dart-define-from-file=env/development.env -t lib/main/main_development.dart
+      - run: flutter build ios --simulator --flavor production --dart-define-from-file=env/production.env -t lib/main/main_production.dart

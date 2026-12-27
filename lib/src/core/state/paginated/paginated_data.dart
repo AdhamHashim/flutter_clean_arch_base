@@ -33,10 +33,7 @@ class PaginatedData<T> extends Equatable {
   /// Append [newItems] (typically the next page) and replace [meta] with
   /// the latest server response. Returns a new instance — never mutates.
   PaginatedData<T> addItems(List<T> newItems, PaginationMeta newMeta) {
-    return PaginatedData<T>(
-      items: [...items, ...newItems],
-      meta: newMeta,
-    );
+    return PaginatedData<T>(items: [...items, ...newItems], meta: newMeta);
   }
 
   @override

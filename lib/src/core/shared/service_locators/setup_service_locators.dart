@@ -7,7 +7,8 @@ import '../../network/cubits/offline_queue_cubit.dart';
 import '../../network/auth/token_storage.dart';
 import '../../network/dio_client.dart';
 import '../../network/offline/offline_queue_manager.dart';
-import '../../notifications/notification_manager.dart';
+import '../../storage/hive_local_cache.dart';
+import '../../storage/local_cache.dart';
 import 'setup_service_locators.config.dart';
 
 /// Entry point called once from `main()` before `runApp`.
@@ -28,18 +29,18 @@ import 'setup_service_locators.config.dart';
   asExtension: true,
 )
 void setUpServiceLocator() {
+  if (_serviceLocatorConfigured) return;
   setUpGeneralDependencies();
   injector.init();
+  _serviceLocatorConfigured = true;
 }
+
+bool _serviceLocatorConfigured = false;
 
 void setUpGeneralDependencies() {
   // Infrastructure singletons that have private constructors / factory
   // patterns — `@injectable` can't reach them, so we wire by hand.
   //
-  // `TokenStorage` exposes a single static `instance` (hydrated from disk
-  // in `main()`). Register it here so DI lookups resolve to the SAME object
-  // — otherwise the AuthInterceptor would read an un-hydrated second copy.
-  injector.registerLazySingleton<TokenStorage>(() => TokenStorage.instance);
   injector.registerLazySingleton<DioClient>(() => DioClient());
   injector.registerLazySingleton<RequestCancellationManager>(
     () => RequestCancellationManager(),
@@ -47,11 +48,18 @@ void setUpGeneralDependencies() {
   injector.registerLazySingleton<OfflineQueueManager>(
     () => OfflineQueueManager(),
   );
-  injector.registerLazySingleton<NotificationManager>(
-    () => NotificationManager.instance,
-  );
-
   // Cross-cutting cubits not driven by features.
   injector.registerLazySingleton<ConnectivityCubit>(() => ConnectivityCubit());
   injector.registerLazySingleton<OfflineQueueCubit>(() => OfflineQueueCubit());
+}
+
+/// Exposes private-constructor singletons to code generation while keeping one
+/// runtime instance of each.
+@module
+abstract class CoreInfrastructureModule {
+  @lazySingleton
+  TokenStorage get tokenStorage => TokenStorage.instance;
+
+  @lazySingleton
+  LocalCache get localCache => HiveLocalCache.instance;
 }

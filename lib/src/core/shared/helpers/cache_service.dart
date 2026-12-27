@@ -16,9 +16,7 @@ class SecureStorage {
   // secrets are only readable after the device's first unlock.
   static const FlutterSecureStorage _storage = FlutterSecureStorage(
     aOptions: AndroidOptions(),
-    iOptions: IOSOptions(
-      accessibility: KeychainAccessibility.first_unlock,
-    ),
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
   );
 
   /// Underlying storage exposed for advanced callers (e.g. tests that
@@ -39,8 +37,7 @@ class SecureStorage {
   // ── Conveniences ────────────────────────────────────────────────
 
   /// True when [key] has a value (any non-null string, including empty).
-  static Future<bool> contains(String key) =>
-      _storage.containsKey(key: key);
+  static Future<bool> contains(String key) => _storage.containsKey(key: key);
 
   /// One-shot batch write — fewer await boundaries than calling [write]
   /// in a loop.

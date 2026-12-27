@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../config/res/config_imports.dart';
-import '../../navigation/navigator.dart';
 
 /// Standard modal bottom sheet used across the app.
 ///
@@ -13,7 +12,7 @@ import '../../navigation/navigator.dart';
 /// enough to need the full sheet area; the sheet auto-resizes with the
 /// keyboard via `viewInsets`.
 Future<T?> showDefaultBottomSheet<T>({
-  BuildContext? context,
+  required BuildContext context,
   required Widget child,
   bool scrollControlled = true,
   bool showDragHandle = true,
@@ -22,11 +21,12 @@ Future<T?> showDefaultBottomSheet<T>({
   EdgeInsetsGeometry? padding,
 }) {
   return showModalBottomSheet<T>(
-    context: context ?? Go.context,
+    context: context,
     isScrollControlled: scrollControlled,
     showDragHandle: showDragHandle,
-    backgroundColor: backgroundColor ?? AppColors.white,
-    shape: shape ??
+    backgroundColor: backgroundColor ?? Theme.of(context).colorScheme.surface,
+    shape:
+        shape ??
         RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppCircular.r20),
@@ -49,9 +49,10 @@ class _SheetBody extends StatelessWidget {
       top: false,
       child: Padding(
         // Lift body above the keyboard.
-        padding: EdgeInsets.only(bottom: insets.bottom),
+        padding: EdgeInsetsDirectional.only(bottom: insets.bottom),
         child: SingleChildScrollView(
-          padding: padding ??
+          padding:
+              padding ??
               EdgeInsets.symmetric(
                 horizontal: AppPadding.pH16,
                 vertical: AppPadding.pH8,

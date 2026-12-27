@@ -1,0 +1,38 @@
+// Copy to .claude/perf/targets/<screen_file_name>_perf.dart and fill the three
+// TODOs. Drive the real screen with realistic data: scroll the whole list, open
+// and close sheets, and play every animation.
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+
+// TODO: import '../../../lib/main/main_development.dart' as app;
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('performance', (tester) async {
+    // The app installs its own error handlers; the test must put these back.
+    final flutterOnError = FlutterError.onError;
+    final platformOnError = PlatformDispatcher.instance.onError;
+    // TODO: app.main();
+    await tester.pumpAndSettle();
+
+    Future<void> openUseAndLeave() async {
+      // TODO: navigate to the screen, use everything on it, go back.
+      await tester.pumpAndSettle();
+    }
+
+    await openUseAndLeave();
+    final before = ProcessInfo.currentRss;
+    await binding.traceAction(openUseAndLeave, reportKey: 'screen');
+    for (var i = 0; i < 4; i++) {
+      await openUseAndLeave();
+    }
+    binding.reportData!['memory_growth_mb'] =
+        (ProcessInfo.currentRss - before) / (1024 * 1024);
+    FlutterError.onError = flutterOnError;
+    PlatformDispatcher.instance.onError = platformOnError;
+  });
+}

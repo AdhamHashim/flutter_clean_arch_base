@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "python3 .claude/guard/guard.py install"
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "python3 .claude/guard/guard.py hook cursor pre",
+        "failClosed": true
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "python3 .claude/guard/guard.py hook cursor pre",
+        "failClosed": true
+      }
+    ],
+    "stop": [
+      {
+        "command": "python3 .claude/guard/guard.py hook cursor stop",
+        "loop_limit": 3
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "python3 .claude/guard/guard.py hook cursor post",
+        "matcher": "Write"
+      }
+    ]
+  }
+}

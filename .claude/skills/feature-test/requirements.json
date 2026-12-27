@@ -1,0 +1,154 @@
+{
+ "requirements": [
+  {
+   "id": "F01-01",
+   "when": "always",
+   "verify": "file",
+   "text": "backend-report.md: every endpoint of the feature was called before wiring it; full flow, fields the UI needs, pagination of every list, errors, design parts with no endpoint and endpoints with no design (write 'none found' where true)"
+  },
+  {
+   "id": "F01-02",
+   "when": "always",
+   "verify": "test",
+   "text": "Every screen lays out on a phone and a tablet, AR and EN, with no overflow or exception"
+  },
+  {
+   "id": "F01-03",
+   "when": "always",
+   "verify": "test",
+   "text": "Every tappable control is at least 48x48 (meetsGuideline(androidTapTargetGuideline))"
+  },
+  {
+   "id": "F02-01",
+   "when": "form",
+   "verify": "test",
+   "text": "With the keyboard open the focused field stays visible, including the last field and fields in a sheet"
+  },
+  {
+   "id": "F02-02",
+   "when": "form",
+   "verify": "test",
+   "text": "Next/done move focus in visual order and the form scrolls to the first invalid field"
+  },
+  {
+   "id": "F02-03",
+   "when": "form",
+   "verify": "test",
+   "text": "Each field has the validator its meaning and the server require (names: two letters or more)"
+  },
+  {
+   "id": "F02-04",
+   "when": "form",
+   "verify": "test",
+   "text": "Input formatters block wrong characters; grouped numbers are sent to the server in its format"
+  },
+  {
+   "id": "F02-05",
+   "when": "form",
+   "verify": "test",
+   "text": "Date and time fields use pickers with limits taken from the field meaning (birth date in the past); phone defaults to Saudi or follows the chosen country code"
+  },
+  {
+   "id": "F03-01",
+   "when": "submit",
+   "verify": "test",
+   "text": "Every request button, also in dialogs and sheets, shows loading until the request ends and ignores a second tap"
+  },
+  {
+   "id": "F03-02",
+   "when": "submit",
+   "verify": "test",
+   "text": "Success and failure each show a dialog; after success the app goes where the flow says and shown data is updated"
+  },
+  {
+   "id": "F04-01",
+   "when": "data",
+   "verify": "test",
+   "text": "First load is a skeleton of the whole content, icons included"
+  },
+  {
+   "id": "F04-02",
+   "when": "data",
+   "verify": "test",
+   "text": "Empty and error states are handled (shown or hidden as the design says) and error can retry"
+  },
+  {
+   "id": "F04-03",
+   "when": "data",
+   "verify": "test",
+   "text": "Pull to refresh works, lists paginate, and several endpoints load in an order that shows content early"
+  },
+  {
+   "id": "F05-01",
+   "when": "images",
+   "verify": "test",
+   "text": "A picture that fails shows the logo in the same size and shape"
+  },
+  {
+   "id": "F06-01",
+   "when": "counters",
+   "verify": "test",
+   "text": "Counters (notifications, messages, cart) update when their data changes and reset when it empties"
+  },
+  {
+   "id": "F07-01",
+   "when": "crud",
+   "verify": "test",
+   "text": "The whole cycle works: list, add, edit, delete, and the list shows each change"
+  },
+  {
+   "id": "F07-02",
+   "when": "crud",
+   "verify": "test",
+   "text": "The edit form is filled with every saved value, pictures and dropdowns included"
+  },
+  {
+   "id": "F08-01",
+   "when": "status",
+   "verify": "test",
+   "text": "A status or favourite changed on one screen is right on every other screen on return (item moved to its new tab or removed)"
+  },
+  {
+   "id": "F09-01",
+   "when": "search",
+   "verify": "test",
+   "text": "Search and filter start empty, can be cleared, and reopen with the applied values"
+  },
+  {
+   "id": "F10-01",
+   "when": "tabs",
+   "verify": "test",
+   "text": "Each tab loads its own data and refreshes every time it is opened"
+  },
+  {
+   "id": "F11-01",
+   "when": "notifications",
+   "verify": "test",
+   "text": "Tapping a notification opens the screen of its entity; already on it, the screen refreshes in place"
+  },
+  {
+   "id": "F11-02",
+   "when": "notifications",
+   "verify": "shot",
+   "text": "Tapped from a killed, background and foreground app on a device"
+  },
+  {
+   "id": "F12-01",
+   "when": "payment",
+   "verify": "test",
+   "text": "Payment opens in a web view inside the app; success continues the flow; back or failure shows payment failed"
+  },
+  {
+   "id": "F12-02",
+   "when": "payment",
+   "verify": "shot",
+   "text": "The payment page and both results on a device with the gateway's test mode"
+  },
+  {
+   "id": "F13-01",
+   "when": "account",
+   "verify": "test",
+   "text": "Logout, account deletion and an unauthenticated response end at the login screen with user data cleared"
+  }
+ ]
+}

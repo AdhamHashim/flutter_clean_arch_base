@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Platform-adaptive alert dialog.
 ///
@@ -22,6 +22,8 @@ import 'package:flutter/material.dart';
 ///   );
 ///   if (picked == 'delete') { ... }
 ///   ```
+/// For a choice that calls a request use `showConfirmDialog`, which keeps the
+/// dialog open with a loading button.
 Future<String?> showAdaptiveAlert({
   required BuildContext context,
   required String title,

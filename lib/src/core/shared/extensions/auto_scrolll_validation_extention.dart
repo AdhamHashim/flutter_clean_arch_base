@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+/// Validates a form and scrolls to the first error.
 extension FormAutoScroll on GlobalKey<FormState> {
   bool validateAndScroll() {
     final bool isValid = currentState?.validate() ?? false;

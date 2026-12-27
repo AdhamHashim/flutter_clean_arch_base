@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../../config/res/config_imports.dart';
@@ -28,7 +28,9 @@ class DropdownConfirmButton extends StatelessWidget {
         width: double.infinity,
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: enabled ? AppColors.primary : AppColors.grey2,
+            backgroundColor: enabled
+                ? Theme.of(context).colorScheme.secondary
+                : Theme.of(context).colorScheme.outline,
             padding: EdgeInsets.symmetric(
               vertical: DropdownLayout.confirmButtonVerticalPadding.h,
             ),
@@ -42,7 +44,9 @@ class DropdownConfirmButton extends StatelessWidget {
           child: Text(
             label,
             style: context.textStyle.s18.medium.setColor(
-              enabled ? AppColors.white : AppColors.grey1,
+              enabled
+                  ? Theme.of(context).colorScheme.onSecondary
+                  : Theme.of(context).colorScheme.outlineVariant,
             ),
           ),
         ),
