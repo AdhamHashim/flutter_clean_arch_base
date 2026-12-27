@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import 'src/config/res/config_imports.dart';
 import 'src/config/themes/app_theme.dart';
 import 'src/core/navigation/named_routes.dart';
